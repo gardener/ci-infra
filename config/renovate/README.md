@@ -19,7 +19,8 @@ Use [`recommended.json5`](recommended.json5) as the shared baseline for Gardener
 }
 ```
 
-The preset enables Renovate's GitHub Actions manager and extends `helpers:pinGitHubActionDigests` to pin GitHub Actions dependencies to commit digests.
+The preset extends `helpers:pinGitHubActionDigests` to pin GitHub Actions dependencies to commit digests.
+Renovate's GitHub Actions manager is enabled by default, so the preset does not enable it explicitly.
 Keep the version tag next to each digest (for example, `# 1.2883.0`) so Renovate can track subsequent releases.
 
 The baseline does not include `config:recommended`, enable automerge, or restrict other managers.
@@ -27,7 +28,7 @@ Keep existing repository-specific presets and settings alongside it.
 Repositories that currently extend `helpers:pinGitHubActionDigests` directly can replace that entry with this shared preset.
 
 If a repository specifies `enabledManagers`, it must include `github-actions` in that list.
-`enabledManagers` is an exclusive, non-mergeable allowlist; the preset's `github-actions.enabled: true` does not override it.
+`enabledManagers` is an exclusive, non-mergeable allowlist that overrides the default manager selection.
 For example, a repository limited to GitHub Actions can keep:
 
 ```json5
