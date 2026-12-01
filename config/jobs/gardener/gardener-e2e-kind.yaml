@@ -33,8 +33,8 @@ presubmits:
           privileged: true
         resources:
           requests:
-            cpu: 14
-            memory: 48Gi
+            cpu: 30
+            memory: 72Gi
         env:
         - name: GOCACHEPROG
           value: "gobuildcache -readonly gs://gardener-prow-gobuildcache"
@@ -79,8 +79,8 @@ periodics:
         privileged: true
       resources:
         requests:
-          cpu: 14
-          memory: 48Gi
+          cpu: 30
+          memory: 72Gi
       env:
       - name: GOCACHEPROG
         value: "gobuildcache gs://gardener-prow-gobuildcache"
