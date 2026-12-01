@@ -7,6 +7,42 @@ Config presets are modular and should be kept as small as possible so that consu
 Typically, config presets are consumed from the default branch of the hosting repository.
 Hence, be mindful when changing the presets in this repository.
 
+## Recommended Baseline
+
+Use [`recommended.json5`](recommended.json5) as the shared baseline for Gardener repositories:
+
+```json5
+{
+  extends: [
+    'github>gardener/ci-infra//config/renovate/recommended.json5',
+  ],
+}
+```
+
+The preset extends `helpers:pinGitHubActionDigests` to pin GitHub Actions dependencies to commit digests.
+Renovate's GitHub Actions manager is enabled by default, so the preset does not enable it explicitly.
+Keep the version tag next to each digest (for example, `# 1.2883.0`) so Renovate can track subsequent releases.
+
+The baseline does not include `config:recommended`, enable automerge, or restrict other managers.
+Keep existing repository-specific presets and settings alongside it.
+Repositories that currently extend `helpers:pinGitHubActionDigests` directly can replace that entry with this shared preset.
+
+If a repository specifies `enabledManagers`, it must include `github-actions` in that list.
+`enabledManagers` is an exclusive, non-mergeable allowlist that overrides the default manager selection.
+For example, a repository limited to GitHub Actions can keep:
+
+```json5
+{
+  extends: [
+    'github>gardener/ci-infra//config/renovate/recommended.json5',
+  ],
+  enabledManagers: ['github-actions'],
+}
+```
+
+The baseline is an entry point for future settings shared across Gardener repositories.
+Changes to it affect every consumer, so keep additions deliberately scoped.
+
 ## Using Config Presets From This Repository
 
 When you want to consume a renovate preset from this repository, pick a preset file name and add a corresponding `extends` item to the renovate config in your repository as follows:
