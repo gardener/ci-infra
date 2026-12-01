@@ -1,0 +1,10 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  description: 'Recommended baseline configuration for Gardener repositories.',
+  extends: [
+    'helpers:pinGitHubActionDigests',
+  ],
+  'github-actions': {
+    enabled: true,
+  },
+}
