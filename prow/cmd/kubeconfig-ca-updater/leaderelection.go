@@ -55,26 +55,3 @@ func (r *reconciler) reconcileWithLeaderElection(ctx context.Context, namespace,
 		leaderelection.RunOrDie(ctx, config)
 	}
 }
-
-// runReconcileLoop reconciles immediately and then once per period until ctx is cancelled.
-func (r *reconciler) runReconcileLoop(ctx context.Context, period time.Duration) {
-	ticker := time.NewTicker(period)
-	defer ticker.Stop()
-	for {
-		start := time.Now()
-		// Bound each pass by the period so a hung cluster cannot block the loop.
-		reconcileCtx, cancel := context.WithTimeout(ctx, period)
-		err := r.reconcile(reconcileCtx)
-		cancel()
-		if err != nil {
-			r.log.WithError(err).Error("Error during periodic reconciliation.")
-		}
-		r.log.WithField("duration", time.Since(start).String()).Info("Reconciliation complete.")
-
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}

@@ -32,7 +32,8 @@ type options struct {
 	caConfigMapName      string
 	caConfigMapKey       string
 
-	syncPeriod time.Duration
+	syncPeriod     time.Duration
+	clusterTimeout time.Duration
 
 	dryRun                 bool
 	leaderElection         bool
@@ -50,6 +51,9 @@ func (o *options) validate() error {
 	if o.caConfigMapNamespace == "" || o.caConfigMapName == "" || o.caConfigMapKey == "" {
 		return fmt.Errorf("--ca-configmap-namespace, --ca-configmap-name and --ca-configmap-key must not be empty")
 	}
+	if o.syncPeriod > 0 && o.clusterTimeout >= o.syncPeriod {
+		return fmt.Errorf("--cluster-timeout (%s) must be smaller than --sync-period (%s)", o.clusterTimeout, o.syncPeriod)
+	}
 	return nil
 }
 
@@ -61,7 +65,8 @@ func gatherOptions() options {
 	fs.StringVar(&o.caConfigMapNamespace, "ca-configmap-namespace", "kube-public", "Namespace of the ConfigMap holding the cluster CA on the target clusters. Prefer a namespace that needs no additional permissions, e.g. kube-public.")
 	fs.StringVar(&o.caConfigMapName, "ca-configmap-name", "kube-root-ca.crt", "Name of the ConfigMap holding the cluster CA on the target clusters.")
 	fs.StringVar(&o.caConfigMapKey, "ca-configmap-key", "ca.crt", "Key in the CA ConfigMap holding the PEM-encoded CA certificate.")
-	fs.DurationVar(&o.syncPeriod, "sync-period", 5*time.Minute, "Period between reconciliations, and the timeout for each reconciliation pass. Set to 0 to reconcile once and exit.")
+	fs.DurationVar(&o.syncPeriod, "sync-period", 5*time.Minute, "Period between reconciliations. Set to 0 to reconcile once and exit.")
+	fs.DurationVar(&o.clusterTimeout, "cluster-timeout", time.Minute, "Timeout for the calls to a single target cluster, so an unresponsive one does not delay the others.")
 	fs.BoolVar(&o.dryRun, "dry-run", true, "Dry run for testing. Reads the secrets but does not mutate them.")
 	fs.BoolVar(&o.leaderElection, "leader-election", true, "Run leader election so only one replica reconciles at a time. Independent of --dry-run.")
 	fs.StringVar(&o.logLevel, "log-level", "info", fmt.Sprintf("Log level is one of %v.", logrus.AllLevels))
@@ -112,6 +117,7 @@ func main() {
 		caConfigMapNamespace: o.caConfigMapNamespace,
 		caConfigMapName:      o.caConfigMapName,
 		caConfigMapKey:       o.caConfigMapKey,
+		clusterTimeout:       o.clusterTimeout,
 		restConfigForContext: defaultRESTConfigForContext,
 		clientFor:            defaultClientFor,
 	}

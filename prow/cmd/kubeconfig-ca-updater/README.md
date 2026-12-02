@@ -38,6 +38,7 @@ For every configured secret the controller:
 | `--ca-configmap-name` | `kube-root-ca.crt` | Name of the CA ConfigMap on the target clusters. |
 | `--ca-configmap-key` | `ca.crt` | Key in the CA ConfigMap holding the PEM-encoded CA. |
 | `--sync-period` | `5m` | Interval between reconciliations, and the timeout bounding each reconciliation pass. `0` reconciles once and exits. |
+| `--cluster-timeout` | `1m` | Timeout for the calls to a single target cluster, so an unresponsive one does not delay the others. |
 | `--leader-election` | `true` | Run leader election so only one replica reconciles at a time. Independent of `--dry-run`. |
 | `--dry-run` | `true` | Read the secrets and log intended changes without writing. |
 

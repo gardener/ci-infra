@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -42,6 +43,10 @@ type reconciler struct {
 	caConfigMapName      string
 	caConfigMapKey       string
 
+	// clusterTimeout bounds the calls to a single target cluster, so an unresponsive one does not
+	// delay the others. Zero disables it.
+	clusterTimeout time.Duration
+
 	// restConfigForContext and clientFor are fields so tests can stub client construction.
 	restConfigForContext func(apiConfig *clientcmdapi.Config, contextName string) (*rest.Config, error)
 	clientFor            func(*rest.Config) (kubernetes.Interface, error)
@@ -64,6 +69,28 @@ func (r *reconciler) reconcile(ctx context.Context) error {
 		}
 	}
 	return utilerrors.NewAggregate(errs)
+}
+
+// runReconcileLoop reconciles immediately and then once per period until ctx is cancelled.
+func (r *reconciler) runReconcileLoop(ctx context.Context, period time.Duration) {
+	ticker := time.NewTicker(period)
+	defer ticker.Stop()
+	for {
+		start := time.Now()
+		reconcileCtx, cancel := context.WithTimeout(ctx, period)
+		err := r.reconcile(reconcileCtx)
+		if err != nil {
+			r.log.WithError(err).Error("Error during periodic reconciliation.")
+		}
+		r.log.WithField("duration", time.Since(start).String()).Info("Reconciliation complete.")
+		cancel()
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 // reconcileSecret refreshes the CA data of every kubeconfig stored in the given secret.
@@ -164,33 +191,49 @@ func (r *reconciler) updateKubeconfig(ctx context.Context, log *logrus.Entry, ku
 			continue
 		}
 
-		newCA, restConfig, err := r.fetchClusterCA(ctx, kubeconfig, contextName)
+		clusterChanged, err := r.refreshClusterCA(ctx, kubeconfig, contextName, cluster, clusterLog)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("cluster %q: %w", clusterName, err))
 			continue
 		}
-
-		if bytes.Equal(bytes.TrimSpace(newCA), bytes.TrimSpace(cluster.CertificateAuthorityData)) {
-			clusterLog.Debug("Certificate authority data is already up to date.")
-			continue
-		}
-
-		// Verify the fetched CA connects before persisting: the controller authenticates with this
-		// very kubeconfig, so a bad CA would lock it out.
-		if err := r.verifyCA(ctx, restConfig, newCA); err != nil {
-			errs = append(errs, fmt.Errorf("cluster %q: new certificate authority did not verify, keeping existing one: %w", clusterName, err))
-			continue
-		}
-
-		clusterLog.WithFields(logrus.Fields{
-			"oldCA": fingerprint(cluster.CertificateAuthorityData),
-			"newCA": fingerprint(newCA),
-		}).Info("Refreshing certificate-authority-data.")
-		cluster.CertificateAuthorityData = newCA
-		changed = true
+		changed = changed || clusterChanged
 	}
 
 	return changed, utilerrors.NewAggregate(errs)
+}
+
+// refreshClusterCA fetches the cluster CA, verifies it connects, and updates the cluster in place.
+// Its own timeout keeps a single unresponsive cluster from delaying the others.
+func (r *reconciler) refreshClusterCA(ctx context.Context, kubeconfig *clientcmdapi.Config, contextName string, cluster *clientcmdapi.Cluster, log *logrus.Entry) (bool, error) {
+	if r.clusterTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, r.clusterTimeout)
+		defer cancel()
+	}
+
+	newCA, restConfig, err := r.fetchClusterCA(ctx, kubeconfig, contextName)
+	if err != nil {
+		return false, err
+	}
+
+	if bytes.Equal(bytes.TrimSpace(newCA), bytes.TrimSpace(cluster.CertificateAuthorityData)) {
+		log.Debug("Certificate authority data is already up to date.")
+		return false, nil
+	}
+
+	// Verify the fetched CA connects before persisting: the controller authenticates with this
+	// very kubeconfig, so a bad CA would lock it out.
+	if err := r.verifyCA(ctx, restConfig, newCA); err != nil {
+		return false, fmt.Errorf("new certificate authority did not verify, keeping existing one: %w", err)
+	}
+
+	log.WithFields(logrus.Fields{
+		"oldCA": fingerprint(cluster.CertificateAuthorityData),
+		"newCA": fingerprint(newCA),
+	}).Info("Refreshing certificate-authority-data.")
+	cluster.CertificateAuthorityData = newCA
+
+	return true, nil
 }
 
 // fetchClusterCA reads the cluster CA through the given context and returns it with the REST

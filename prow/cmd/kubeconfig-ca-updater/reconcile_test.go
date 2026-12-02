@@ -85,6 +85,19 @@ func fileKubeconfig() []byte {
 	return writeKubeconfig(config)
 }
 
+// twoClusterKubeconfig builds a kubeconfig with two inline-CA clusters reached through different
+// servers, so a per-cluster failure can be simulated by server.
+func twoClusterKubeconfig() []byte {
+	config := clientcmdapi.NewConfig()
+	config.Clusters["healthy"] = &clientcmdapi.Cluster{Server: "https://healthy.example.com", CertificateAuthorityData: oldCA}
+	config.Clusters["broken"] = &clientcmdapi.Cluster{Server: "https://broken.example.com", CertificateAuthorityData: oldCA}
+	config.AuthInfos["user"] = &clientcmdapi.AuthInfo{Token: "foobar"}
+	config.Contexts["healthy-ctx"] = &clientcmdapi.Context{Cluster: "healthy", AuthInfo: "user"}
+	config.Contexts["broken-ctx"] = &clientcmdapi.Context{Cluster: "broken", AuthInfo: "user"}
+	config.CurrentContext = "healthy-ctx"
+	return writeKubeconfig(config)
+}
+
 func writeKubeconfig(config *clientcmdapi.Config) []byte {
 	raw, err := clientcmd.Write(*config)
 	Expect(err).NotTo(HaveOccurred())
@@ -101,10 +114,11 @@ func clusterCAData(raw []byte, clusterName string) []byte {
 
 var _ = Describe("Reconcile", func() {
 	var (
-		ctx            context.Context
-		managedClient  *fake.Clientset
-		failVerify     bool
-		caConfigMapObj *corev1.ConfigMap
+		ctx             context.Context
+		managedClient   *fake.Clientset
+		failVerify      bool
+		unreachableHost string
+		caConfigMapObj  *corev1.ConfigMap
 
 		newReconciler func() *reconciler
 	)
@@ -112,18 +126,21 @@ var _ = Describe("Reconcile", func() {
 	BeforeEach(func() {
 		ctx = context.Background()
 		failVerify = false
+		unreachableHost = ""
 		caConfigMapObj = &corev1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "kube-public", Name: "kube-root-ca.crt"},
 			Data:       map[string]string{"ca.crt": string(newCA)},
 		}
 
-		// clientFor returns a fake targeting the CA ConfigMap. The verification client (identified
-		// by carrying the new CA) can be forced to fail its request.
+		// clientFor returns a fake targeting the CA ConfigMap. A client for unreachableHost, or the
+		// verification client (identified by carrying the new CA) when failVerify is set, fails its
+		// request.
 		clientFor := func(config *rest.Config) (kubernetes.Interface, error) {
 			targetClient := fake.NewSimpleClientset(caConfigMapObj)
-			if failVerify && bytes.Equal(config.CAData, newCA) {
+			failRequest := config.Host == unreachableHost || (failVerify && bytes.Equal(config.CAData, newCA))
+			if failRequest {
 				targetClient.PrependReactor("get", "configmaps", func(clienttesting.Action) (bool, runtime.Object, error) {
-					return true, nil, fmt.Errorf("x509: certificate signed by unknown authority")
+					return true, nil, fmt.Errorf("simulated cluster failure")
 				})
 			}
 			return targetClient, nil
@@ -200,6 +217,19 @@ var _ = Describe("Reconcile", func() {
 		Expect(err).To(HaveOccurred())
 		Expect(err.Error()).To(ContainSubstring("did not verify"))
 		Expect(storedSecret().Data["kubeconfig"]).To(Equal(original))
+	})
+
+	It("updates the reachable cluster even when another cluster is unresponsive", func() {
+		unreachableHost = "https://broken.example.com"
+		secretWithData(map[string][]byte{"kubeconfig": twoClusterKubeconfig()})
+
+		err := newReconciler().reconcile(ctx)
+		Expect(err).To(HaveOccurred())
+		Expect(err.Error()).To(ContainSubstring("broken"))
+
+		stored := storedSecret().Data["kubeconfig"]
+		Expect(clusterCAData(stored, "healthy")).To(Equal(newCA))
+		Expect(clusterCAData(stored, "broken")).To(Equal(oldCA))
 	})
 
 	It("does not write the secret in dry-run mode", func() {
