@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
       - name: protect-restricted-prow-labels
-        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/protect-restricted-prow-labels:v20261130-b5cd54d
+        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/protect-restricted-prow-labels:v20261202-9b0bf4b
         imagePullPolicy: Always
         args:
         - --dry-run=false
