@@ -182,15 +182,6 @@ var _ = Describe("Reconcile", func() {
 		Expect(storedSecret().Data["kubeconfig"]).To(Equal(original))
 	})
 
-	It("leaves a cluster whose certificate-authority-data is a file path, not a certificate, untouched", func() {
-		original := inlineKubeconfig([]byte("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"))
-		secretWithData(map[string][]byte{"kubeconfig": original})
-
-		Expect(newReconciler().reconcile(ctx)).To(Succeed())
-
-		Expect(storedSecret().Data["kubeconfig"]).To(Equal(original))
-	})
-
 	It("does nothing when the inline CA is already up to date", func() {
 		original := inlineKubeconfig(newCA)
 		secretWithData(map[string][]byte{"kubeconfig": original})

@@ -8,9 +8,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"crypto/x509"
 	"encoding/hex"
-	"encoding/pem"
 	"fmt"
 	"sort"
 
@@ -160,10 +158,9 @@ func (r *reconciler) updateKubeconfig(ctx context.Context, log *logrus.Entry, ku
 
 		clusterLog := log.WithField("cluster", clusterName)
 
-		// Skip entries without an inline certificate: an empty value or a file reference means the
-		// CA is maintained outside this kubeconfig.
-		if !containsCertificate(cluster.CertificateAuthorityData) {
-			clusterLog.Debug("Cluster certificate-authority-data does not contain a certificate (empty or a file reference), skipping.")
+		// Skip entries without an inline certificate.
+		if len(cluster.CertificateAuthorityData) == 0 {
+			clusterLog.Debug("Cluster certificate-authority-data does not contain a certificate, skipping.")
 			continue
 		}
 
@@ -240,23 +237,6 @@ func (r *reconciler) verifyCA(ctx context.Context, base *rest.Config, newCA []by
 		return fmt.Errorf("verification request with new CA failed: %w", err)
 	}
 	return nil
-}
-
-// containsCertificate reports whether data holds a parseable PEM X.509 certificate, distinguishing
-// an inline CA from an empty value or a file reference.
-func containsCertificate(data []byte) bool {
-	for {
-		var block *pem.Block
-		block, data = pem.Decode(data)
-		if block == nil {
-			return false
-		}
-		if block.Type == "CERTIFICATE" {
-			if _, err := x509.ParseCertificate(block.Bytes); err == nil {
-				return true
-			}
-		}
-	}
 }
 
 // fingerprint returns a short, log-friendly identifier of a CA certificate.
