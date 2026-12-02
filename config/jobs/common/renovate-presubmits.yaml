@@ -327,9 +327,6 @@ presubmits:
   gardener/quic-reverse-http-tunnel:
   - <<: *renovate-presubmit
     name: pull-quic-reverse-http-tunnel-check-renovate-config
-  gardener/remedy-controller:
-  - <<: *renovate-presubmit
-    name: pull-remedy-controller-check-renovate-config
   gardener/repo-tools:
   - <<: *renovate-presubmit
     name: pull-repo-tools-check-renovate-config
