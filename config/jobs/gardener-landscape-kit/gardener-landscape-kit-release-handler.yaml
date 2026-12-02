@@ -15,7 +15,7 @@ postsubmits:
     spec:
       containers:
       - name: release-handler
-        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/release-handler:v20261130-b5cd54d
+        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/release-handler:v20261202-9b0bf4b
         command:
         - /release-handler
         args:
