@@ -18,7 +18,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
       - name: needs-rebase
-        image: us-docker.pkg.dev/k8s-infra-prow/images/needs-rebase:v20261201-14b3a13de
+        image: us-docker.pkg.dev/k8s-infra-prow/images/needs-rebase:v20261202-29a357c73
         imagePullPolicy: Always
         args:
         - --dry-run=false
