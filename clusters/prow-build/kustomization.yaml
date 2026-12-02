@@ -5,6 +5,7 @@ resources:
 - flux-system
 - ../base
 - coredns-kustomization.yaml
+- build-cluster-roles-kustomization.yaml
 
 patches:
 - path: patch-athens-kustomization.yaml
