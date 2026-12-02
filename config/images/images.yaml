@@ -571,4 +571,5 @@ images:
 - source: istio/pilot
   destination: europe-docker.pkg.dev/gardener-project/releases/3rd/istio/pilot
   tags:
+  - 1.32.0-distroless
   - 1.32.1-distroless
