@@ -9,7 +9,7 @@ presubmits:
       description: Runs checkconfig to validate changes to job configs, config.yaml and friends
     spec:
       containers:
-      - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261201-14b3a13de
+      - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261202-a5b98f870
         command:
         - checkconfig
         args:
@@ -33,7 +33,7 @@ presubmits:
       description: Runs go tests for prow developments in ci-infra 
     spec:
       containers:
-      - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261201-13bcf20-1.27
+      - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261202-ac4ec39-1.27
         command:
         - make
         args:
