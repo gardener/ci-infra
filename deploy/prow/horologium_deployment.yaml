@@ -21,7 +21,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
       - name: horologium
-        image: us-docker.pkg.dev/k8s-infra-prow/images/horologium:v20261202-29a357c73
+        image: us-docker.pkg.dev/k8s-infra-prow/images/horologium:v20261202-a5b98f870
         args:
         - --config-path=/etc/config/config.yaml
         - --job-config-path=/etc/job-config
