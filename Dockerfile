@@ -71,6 +71,12 @@ WORKDIR /
 COPY --from=builder /build/protect-restricted-prow-labels /protect-restricted-prow-labels
 ENTRYPOINT [ "/protect-restricted-prow-labels" ]
 
+FROM base_nonroot AS kubeconfig-ca-updater
+LABEL app=kubeconfig-ca-updater
+WORKDIR /
+COPY --from=builder /build/kubeconfig-ca-updater /kubeconfig-ca-updater
+ENTRYPOINT [ "/kubeconfig-ca-updater" ]
+
 FROM ssl_git_runner AS owners-aliases-bumper
 LABEL app=owners-aliases-bumper
 WORKDIR /

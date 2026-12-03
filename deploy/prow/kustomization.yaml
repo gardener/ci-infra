@@ -46,6 +46,9 @@ resources:
 - protect-restricted-prow-labels_rbac.yaml
 - protect-restricted-prow-labels_service.yaml
 - protect-restricted-prow-labels_vpa.yaml
+- kubeconfig-ca-updater_deployment.yaml
+- kubeconfig-ca-updater_rbac.yaml
+- kubeconfig-ca-updater_vpa.yaml
 - prow_controller_manager_deployment.yaml
 - prow_controller_manager_rbac.yaml
 - prow_controller_manager_service.yaml

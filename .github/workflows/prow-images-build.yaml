@@ -49,6 +49,8 @@ jobs:
             target: commenter
           - name: protect-restricted-prow-labels
             target: protect-restricted-prow-labels
+          - name: kubeconfig-ca-updater
+            target: kubeconfig-ca-updater
     with:
       name: ${{ matrix.images.name }}
       version: ${{ needs.compute-versions.outputs.semver-version }}

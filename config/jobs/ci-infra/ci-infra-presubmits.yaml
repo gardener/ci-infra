@@ -81,6 +81,8 @@ presubmits:
         - commenter
         - --target
         - protect-restricted-prow-labels
+        - --target
+        - kubeconfig-ca-updater
         readinessProbe:
           exec:
             command:
