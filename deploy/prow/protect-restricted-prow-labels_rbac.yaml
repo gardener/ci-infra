@@ -4,30 +4,30 @@ metadata:
   namespace: prow
   name: protect-restricted-prow-labels
 ---
-kind: Role
 apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
   namespace: prow
   name: protect-restricted-prow-labels
 rules:
-  - apiGroups:
-    - coordination.k8s.io
-    resources:
-    - leases
-    verbs:
-    - create
-  - apiGroups:
-    - coordination.k8s.io
-    resources:
-    - leases
-    resourceNames:
-    - protect-restricted-prow-labels
-    verbs:
-    - get
-    - update
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - create
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  resourceNames:
+  - protect-restricted-prow-labels
+  verbs:
+  - get
+  - update
 ---
-kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
   namespace: prow
   name: protect-restricted-prow-labels

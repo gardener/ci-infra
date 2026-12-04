@@ -1,0 +1,35 @@
+# sinker garbage-collects completed and orphaned test job pods in the build
+# cluster: it lists them (via an informer cache), patches them to remove the
+# kubernetes-reporter finalizer and deletes them.
+# Verbs match the requiredTestPodVerbs in cmd/sinker/main.go of the prow source.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: test-pods
+  name: sinker
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - delete
+  - list
+  - watch
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: test-pods
+  name: sinker
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sinker
+subjects:
+# There is a trust relationship between build clusters and prow-trusted cluster.
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: prow-trusted:system:serviceaccount:prow:sinker

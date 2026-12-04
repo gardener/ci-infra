@@ -3,3 +3,7 @@ kind: Kustomization
 
 resources:
 - kubeconfig-ca-updater_rbac.yaml
+- crier_rbac.yaml
+- deck_rbac.yaml
+- prow-controller-manager_rbac.yaml
+- sinker_rbac.yaml

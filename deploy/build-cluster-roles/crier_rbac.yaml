@@ -1,0 +1,68 @@
+# crier's kubernetes-gcs reporter uploads pod/node/event information of finished
+# jobs to GCS. For test job pods in the build cluster it needs to:
+#   - get pods and patch them (to add/remove the kubernetes-reporter finalizer)
+#   - list events of a pod (Events().Search performs a List)
+#   - get the node a pod ran on (cluster-scoped, hence the ClusterRole below)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: test-pods
+  name: crier
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - patch
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - get
+  - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: test-pods
+  name: crier
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: crier
+subjects:
+# There is a trust relationship between build clusters and prow-trusted cluster.
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: prow-trusted:system:serviceaccount:prow:crier
+---
+# Nodes are cluster-scoped, so crier needs a ClusterRole to read the node a
+# finished job pod was scheduled on.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: crier-node-reader
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crier-node-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: crier-node-reader
+subjects:
+# There is a trust relationship between build clusters and prow-trusted cluster.
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: prow-trusted:system:serviceaccount:prow:crier
