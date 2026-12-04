@@ -9,3 +9,4 @@ resources:
 - prometheus-vpa.yaml
 - alertmanager-vpa.yaml
 - grafana-vpa.yaml
+- monitoring-clienttrafficpolicy.yaml

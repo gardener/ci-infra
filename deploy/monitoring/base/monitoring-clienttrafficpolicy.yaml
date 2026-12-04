@@ -1,0 +1,19 @@
+# oauth2-proxy runs with skip_provider_button and starts the OAuth flow directly from the ext_authz check.
+# The ext_authz request path is prefixed with /oauth2/auth, so oauth2-proxy cannot determine the original URL by itself
+# and would redirect to oauth2.prow.gardener.cloud/ after login. Pass the original URL via X-Auth-Request-Redirect instead.
+# Early request headers are applied before the ext_authz filter and overwrite any client-provided value.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: monitoring
+  namespace: monitoring
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: monitoring
+  headers:
+    earlyRequestHeaders:
+      set:
+      - name: X-Auth-Request-Redirect
+        value: "https://%REQ(:authority)%%REQ(:path)%"
