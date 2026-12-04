@@ -343,8 +343,8 @@ spec:
     rules:
     - alert: prow-pod-crashlooping
       annotations:
-        description: Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container}}) is restarting {{ printf "%.2f" $value }} times / 5 minutes.
-      expr: rate(kube_pod_container_status_restarts_total{namespace=~"prow|prow-monitoring",job="kube-state-metrics"}[5m]) * 60 * 5 > 0
-      for: 1m
+        description: Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container}}) is in CrashLoopBackOff.
+      expr: max_over_time(kube_pod_container_status_waiting_reason{namespace="prow",reason="CrashLoopBackOff",job="kube-state-metrics"}[5m]) >= 1
+      for: 5m
       labels:
         severity: critical
