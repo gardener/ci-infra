@@ -220,6 +220,20 @@ spec:
                 - "true"
 
     prometheus:
+      # Don't create a long-lived `kubernetes.io/service-account-token` Secret for Prometheus.
+      # Its token is signed once and never refreshed, so it becomes invalid when the shoot's
+      # ServiceAccount signing key is rotated (Gardener credentials rotation), breaking kubelet
+      # scraping. Instead, authenticate the control-plane ServiceMonitors via controlPlaneScrapeClass
+      # below, which uses the pod's projected (kubelet-rotated) token.
+      serviceAccount:
+        createTokenSecret: false
+
+      # Authenticate control-plane ServiceMonitors (kubelet, kubeProxy, coreDns) with the Prometheus
+      # pod's projected service account token instead of the static Secret above. The projected token
+      # is rotated by the kubelet and survives signing-key rotation.
+      controlPlaneScrapeClass:
+        enabled: true
+
       prometheusSpec:
         # Disable chart-based selectors for prometheus-operator objects, which selects all objects.
         # Otherwise, we would need to label our custom objects to match the chart-based selectors.
