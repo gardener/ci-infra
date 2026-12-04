@@ -1,0 +1,31 @@
+# deck's spyglass/log view reads the logs of test job pods directly from the
+# build cluster (podLogClient.GetLogs -> pods/log subresource). It does not read
+# any other pod data from the build cluster (ProwJobs are read from the trusted
+# cluster).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: test-pods
+  name: deck
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods/log
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: test-pods
+  name: deck
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deck
+subjects:
+# There is a trust relationship between build clusters and prow-trusted cluster.
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: prow-trusted:system:serviceaccount:prow:deck

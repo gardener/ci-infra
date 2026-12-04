@@ -1,0 +1,36 @@
+# prow-controller-manager (plank) manages the lifecycle of test job pods in the
+# build cluster: it creates them, watches them via an informer cache, patches
+# their status/finalizers and deletes aborted ones.
+# Verbs match plank.RequiredTestPodVerbs() in the prow source.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: test-pods
+  name: prow-controller-manager
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - create
+  - delete
+  - list
+  - watch
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: test-pods
+  name: prow-controller-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prow-controller-manager
+subjects:
+# There is a trust relationship between build clusters and prow-trusted cluster.
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: prow-trusted:system:serviceaccount:prow:prow-controller-manager
