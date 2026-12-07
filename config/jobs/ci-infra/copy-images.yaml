@@ -17,7 +17,7 @@ postsubmits:
     spec:
       containers:
       - name: copy-images
-        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/copy-images:v20261204-26ea61d
+        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/copy-images:v20261207-084dacc
         command:
         - ./config/images/copy-images.sh
         args:
