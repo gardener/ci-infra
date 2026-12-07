@@ -20,7 +20,7 @@ spec:
       serviceAccountName: tide
       containers:
       - name: tide
-        image: us-docker.pkg.dev/k8s-infra-prow/images/tide:v20261207-0e47c5146
+        image: us-docker.pkg.dev/k8s-infra-prow/images/tide:v20261207-4e163cf67
         args:
         - --dry-run=false
         - --github-endpoint=http://ghproxy
