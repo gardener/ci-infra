@@ -52,8 +52,11 @@ spec:
         - name: plugins
           mountPath: /etc/plugins
           readOnly: true
-        - name: gcs-credentials
+        - name: gcs-serviceaccount
           mountPath: /etc/gcs-credentials
+          readOnly: true
+        - name: gcs-token
+          mountPath: /var/run/secrets/gcp-token
           readOnly: true
         resources:
           requests:
@@ -72,6 +75,14 @@ spec:
       - name: plugins
         configMap:
           name: plugins
-      - name: gcs-credentials
+      - name: gcs-serviceaccount
         secret:
-          secretName: gardener-prow-storage
+          secretName: prow-storage-gcp-identity
+      - name: gcs-token
+        projected:
+          defaultMode: 420
+          sources:
+          - serviceAccountToken:
+              audience: gardener-prow-trusted-shoot/providers/prow-trusted
+              expirationSeconds: 3600
+              path: token
