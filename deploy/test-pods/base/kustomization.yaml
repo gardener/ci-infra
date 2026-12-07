@@ -10,3 +10,6 @@ resources:
 - buildkit-config_configmap.yaml
 - buildctl-testbuild-script_configmap.yaml
 - prow-test-admin_role.yaml
+- gcs-token-audience_configmap.yaml
+- gcs-token-mutatingadmissionpolicy.yaml
+- gcs-token-mutatingadmissionpolicybinding.yaml

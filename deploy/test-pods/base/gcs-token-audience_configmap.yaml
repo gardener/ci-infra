@@ -1,0 +1,9 @@
+# The GCP Workload Identity Federation provider audience for the projected
+# serviceAccountToken. Patched per cluster by the build/ and trusted/ overlays.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prow-gcs-token-audience
+  namespace: test-pods
+data:
+  audience: "PATCHED-PER-CLUSTER"

@@ -28,7 +28,7 @@ plank:
       gcs_configuration:
         bucket: "gardener-prow"
         path_strategy: explicit
-      gcs_credentials_secret: "gardener-prow-storage"
+      gcs_credentials_secret: "prow-storage-gcp-identity"
       github_app_id: "5196785"
       github_app_private_key_secret:
         name: clonerefs-github-app
