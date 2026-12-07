@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
       - name: ghproxy
-        image: us-docker.pkg.dev/k8s-infra-prow/images/ghproxy:v20261206-ed61479bd
+        image: us-docker.pkg.dev/k8s-infra-prow/images/ghproxy:v20261207-0e47c5146
         args:
         - --cache-dir=/cache
         - --cache-sizeGB=9

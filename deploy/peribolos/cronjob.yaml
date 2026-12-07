@@ -20,7 +20,7 @@ spec:
         spec:
           containers:
           - name: peribolos
-            image: us-docker.pkg.dev/k8s-infra-prow/images/peribolos:v20261206-ed61479bd
+            image: us-docker.pkg.dev/k8s-infra-prow/images/peribolos:v20261207-0e47c5146
             args:
             - --min-admins=5
             - --require-self=false
