@@ -9,7 +9,7 @@ presubmits:
       description: Runs checkconfig to validate changes to job configs, config.yaml and friends
     spec:
       containers:
-      - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261206-ed61479bd
+      - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261207-0e47c5146
         command:
         - checkconfig
         args:

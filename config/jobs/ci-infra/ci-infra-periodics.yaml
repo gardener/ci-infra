@@ -140,7 +140,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261207-0e47c5146
       command:
       - generic-autobumper
       args:
@@ -179,7 +179,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261207-0e47c5146
       command:
       - generic-autobumper
       args:
@@ -218,7 +218,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261207-0e47c5146
       command:
       - generic-autobumper
       args:
@@ -257,7 +257,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/generic-autobumper:v20261207-0e47c5146
       command:
       - generic-autobumper
       args:
@@ -299,7 +299,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261207-0e47c5146
       command:
       - checkconfig
       args:
@@ -331,7 +331,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261206-ed61479bd
+    - image: us-docker.pkg.dev/k8s-infra-prow/images/checkconfig:v20261207-0e47c5146
       command:
       - checkconfig
       args:
