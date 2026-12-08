@@ -51,6 +51,17 @@ spec:
         # Use KUBECONFIG envvar rather than --kubeconfig flag in order to provide multiple configs to merge.
         - name: KUBECONFIG
           value: "/etc/kubeconfig/config"
+        # Provide the Workload Identity credential to the GCS client via ADC, not
+        # --gcs-credentials-file. deck signs spyglass artifact URLs and its
+        # SignedURL path only accepts static service_account keys; leaving the
+        # flag unset makes it emit anonymous storage.googleapis.com URLs instead
+        # (the gardener-prow bucket is public). The server-side client still has
+        # to authenticate to list/read artifacts: GOOGLE_APPLICATION_CREDENTIALS
+        # points ADC at the external_account config, which ADC uses before
+        # probing the GCP metadata server (the shoot nodes have no service
+        # account attached, so a metadata lookup would otherwise fail).
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: /etc/gcs-credentials/service-account.json
         - name: GITHUB_APP_ID
           valueFrom:
             secretKeyRef:
@@ -80,6 +91,12 @@ spec:
           readOnly: true
         - name: plugins
           mountPath: /etc/plugins
+          readOnly: true
+        - name: gcs-serviceaccount
+          mountPath: /etc/gcs-credentials
+          readOnly: true
+        - name: gcs-token
+          mountPath: /var/run/secrets/gcp-token
           readOnly: true
         - mountPath: /var/run/ko/static/gardener
           name: webserver-static-files
@@ -141,6 +158,17 @@ spec:
       - name: plugins
         configMap:
           name: plugins
+      - name: gcs-serviceaccount
+        secret:
+          secretName: prow-storage-gcp-identity
+      - name: gcs-token
+        projected:
+          defaultMode: 420
+          sources:
+          - serviceAccountToken:
+              audience: gardener-prow-trusted-shoot/providers/prow-trusted
+              expirationSeconds: 3600
+              path: token
       - name: webserver-static-files
         configMap:
           name: webserver-static-files
