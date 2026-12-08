@@ -14,4 +14,5 @@ RUN set -eux; \
     wget -O /tmp/go-containerregistry.tar.gz "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/go-containerregistry_linux_${ARCH}.tar.gz"; \
     tar -xf /tmp/go-containerregistry.tar.gz -C /usr/local/bin; \
     rm /tmp/go-containerregistry.tar.gz; \
-    crane version
+    crane version; \
+    gcrane version
