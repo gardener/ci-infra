@@ -18,10 +18,13 @@ for image in $(yq '.images[] | @json' "$filepath"); do
     destination=$(echo $image | yq '.destination')
     # Loop over the tags for the current image
     for tag in $(echo $image | yq '.tags[]' ); do
-        # Copy the container image for the current tag using crane
-        # Temporarily disable errexit for the crane copy command
+        # Copy the container image for the current tag using gcrane. gcrane uses
+        # the Google keychain (Application Default Credentials / Workload Identity)
+        # for Artifact Registry destinations and falls back to anonymous/default
+        # auth for public sources like DockerHub.
+        # Temporarily disable errexit for the gcrane copy command
         set +o errexit
-        crane copy "$source:$tag" "$destination:$tag"
+        gcrane copy "$source:$tag" "$destination:$tag"
         if [ $? -ne 0 ]; then
             echo "Error copying $source:$tag to $destination:$tag"
             errors=$((errors + 1))

@@ -15,6 +15,7 @@ postsubmits:
       slack:
         channel: prow-alerts
     spec:
+      serviceAccountName: gardener-prow-copy-images
       containers:
       - name: copy-images
         image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/copy-images:v20261208-43d6fb2
@@ -22,10 +23,26 @@ postsubmits:
         - ./config/images/copy-images.sh
         args:
         - ./config/images/images.yaml
+        env:
+        # gcrane authenticates to Artifact Registry via Application Default
+        # Credentials -> the external_account (Workload Identity) config below.
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: /etc/gcp-credentials/service-account.json
         volumeMounts:
-        - name: docker-config
-          mountPath: /root/.docker
+        - name: gcp-credentials
+          mountPath: /etc/gcp-credentials
+          readOnly: true
+        - name: gcp-token
+          mountPath: /var/run/secrets/gcp-token
+          readOnly: true
       volumes:
-      - name: docker-config
+      - name: gcp-credentials
         secret:
-          secretName: gardener-prow-gcr-docker-config
+          secretName: prow-storage-gcp-identity
+      - name: gcp-token
+        projected:
+          sources:
+          - serviceAccountToken:
+              audience: gardener-prow-trusted-shoot/providers/prow-trusted
+              expirationSeconds: 3600
+              path: token
