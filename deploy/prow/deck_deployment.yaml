@@ -45,7 +45,6 @@ spec:
         - --github-oauth-config-file=/etc/githuboauth/secret
         - --cookie-secret=/etc/cookie/secret
         - --plugin-config=/etc/plugins/plugins.yaml
-        - --gcs-credentials-file=/etc/gcs-credentials/service-account.json
         - --github-app-id=$(GITHUB_APP_ID)
         - --github-app-private-key-path=/etc/github/cert
         env:
@@ -81,12 +80,6 @@ spec:
           readOnly: true
         - name: plugins
           mountPath: /etc/plugins
-          readOnly: true
-        - name: gcs-serviceaccount
-          mountPath: /etc/gcs-credentials
-          readOnly: true
-        - name: gcs-token
-          mountPath: /var/run/secrets/gcp-token
           readOnly: true
         - mountPath: /var/run/ko/static/gardener
           name: webserver-static-files
@@ -148,17 +141,6 @@ spec:
       - name: plugins
         configMap:
           name: plugins
-      - name: gcs-serviceaccount
-        secret:
-          secretName: prow-storage-gcp-identity
-      - name: gcs-token
-        projected:
-          defaultMode: 420
-          sources:
-          - serviceAccountToken:
-              audience: gardener-prow-trusted-shoot/providers/prow-trusted
-              expirationSeconds: 3600
-              path: token
       - name: webserver-static-files
         configMap:
           name: webserver-static-files
