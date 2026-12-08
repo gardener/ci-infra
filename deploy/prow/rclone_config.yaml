@@ -7,5 +7,5 @@ data:
   rclone.conf: |
     [gcs]
     type = google cloud storage
-    service_account_file = /etc/gcp-service-account/service-account.json
+    env_auth = true
     location = europe-west3
