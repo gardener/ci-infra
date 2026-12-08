@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prow-gcs-token-audience
+  namespace: test-pods
+data:
+  audience: "gardener-prow-trusted-shoot/providers/prow-trusted"

@@ -12,3 +12,4 @@ resources:
 patches:
 - path: patch-athens-kustomization.yaml
 - path: patch-monitoring-kustomization.yaml
+- path: patch-test-pods-kustomization.yaml
