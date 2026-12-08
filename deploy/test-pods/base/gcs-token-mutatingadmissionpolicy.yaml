@@ -32,53 +32,54 @@ spec:
     expression: >-
       has(object.spec.initContainers)
       && object.spec.initContainers.exists(c, c.name == 'initupload')
+  # Indices of the pod-utility containers, resolved by name. matchConditions
+  # above guarantee both exist, so indexOf never returns -1.
+  variables:
+  - name: inituploadIndex
+    expression: "object.spec.initContainers.map(c, c.name).indexOf('initupload')"
+  - name: sidecarIndex
+    expression: "object.spec.containers.map(c, c.name).indexOf('sidecar')"
   failurePolicy: Fail
   reinvocationPolicy: Never
   mutations:
-  - patchType: ApplyConfiguration
-    applyConfiguration:
+  - patchType: JSONPatch
+    jsonPatch:
       expression: >-
-        Object{
-          spec: Object.spec{
-            volumes: object.spec.volumes + [
-              Object.spec.volumes{
-                name: "gcs-token",
-                projected: Object.spec.volumes.projected{
-                  sources: [
-                    Object.spec.volumes.projected.sources{
-                      serviceAccountToken: Object.spec.volumes.projected.sources.serviceAccountToken{
-                        path: "token",
-                        audience: params.data["audience"],
-                        expirationSeconds: 3600
-                      }
+        [
+          JSONPatch{
+            op: "add",
+            path: "/spec/volumes/-",
+            value: Object.spec.volumes{
+              name: "gcs-token",
+              projected: Object.spec.volumes.projected{
+                sources: [
+                  Object.spec.volumes.projected.sources{
+                    serviceAccountToken: Object.spec.volumes.projected.sources.serviceAccountToken{
+                      path: "token",
+                      audience: params.data["audience"],
+                      expirationSeconds: 3600
                     }
-                  ]
-                }
+                  }
+                ]
               }
-            ],
-            initContainers: object.spec.initContainers.map(c,
-              c.name == "initupload" ? Object.spec.initContainers{
-                name: c.name,
-                volumeMounts: c.volumeMounts + [
-                  Object.spec.initContainers.volumeMounts{
-                    name: "gcs-token",
-                    mountPath: "/var/run/secrets/gcp-token",
-                    readOnly: true
-                  }
-                ]
-              } : c
-            ),
-            containers: object.spec.containers.map(c,
-              c.name == "sidecar" ? Object.spec.containers{
-                name: c.name,
-                volumeMounts: c.volumeMounts + [
-                  Object.spec.containers.volumeMounts{
-                    name: "gcs-token",
-                    mountPath: "/var/run/secrets/gcp-token",
-                    readOnly: true
-                  }
-                ]
-              } : c
-            )
+            }
+          },
+          JSONPatch{
+            op: "add",
+            path: "/spec/initContainers/" + string(variables.inituploadIndex) + "/volumeMounts/-",
+            value: Object.spec.initContainers.volumeMounts{
+              name: "gcs-token",
+              mountPath: "/var/run/secrets/gcp-token",
+              readOnly: true
+            }
+          },
+          JSONPatch{
+            op: "add",
+            path: "/spec/containers/" + string(variables.sidecarIndex) + "/volumeMounts/-",
+            value: Object.spec.containers.volumeMounts{
+              name: "gcs-token",
+              mountPath: "/var/run/secrets/gcp-token",
+              readOnly: true
+            }
           }
-        }
+        ]
