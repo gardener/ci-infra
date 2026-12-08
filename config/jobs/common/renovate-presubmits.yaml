@@ -21,7 +21,7 @@ presubmits:
     decorate: true
     spec:
       containers:
-      - image: ghcr.io/renovatebot/renovate:45.20.6
+      - image: ghcr.io/renovatebot/renovate:45.20.7
         command:
         - renovate-config-validator
   gardener/alpine-iptables:
