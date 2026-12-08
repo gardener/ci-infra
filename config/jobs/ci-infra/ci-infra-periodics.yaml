@@ -421,6 +421,7 @@ periodics:
     slack:
       channel: prow-alerts
   spec:
+    serviceAccountName: gardener-prow-gcs-cleanup
     containers:
     - image: rclone/rclone:1.76.0
       command:
@@ -441,6 +442,12 @@ periodics:
       - "2000"
       - --max-backlog
       - "1000000"
+      env:
+      # rclone's gcs remote uses env_auth=true -> Application Default Credentials.
+      # Point ADC at the external_account (Workload Identity) config so it is used
+      # before the GCP metadata server (the shoot nodes have no attached SA).
+      - name: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/gcp-service-account/service-account.json
       resources:
         requests:
           cpu: 3
@@ -449,6 +456,9 @@ periodics:
       - name: gcp-service-account
         mountPath: /etc/gcp-service-account
         readOnly: true
+      - name: gcp-token
+        mountPath: /var/run/secrets/gcp-token
+        readOnly: true
       - name: rclone-config
         mountPath: /config/rclone/rclone.conf
         subPath: rclone.conf
@@ -456,7 +466,14 @@ periodics:
     volumes:
     - name: gcp-service-account
       secret:
-        secretName: gardener-prow-gcr
+        secretName: prow-storage-gcp-identity
+    - name: gcp-token
+      projected:
+        sources:
+        - serviceAccountToken:
+            audience: gardener-prow-trusted-shoot/providers/prow-trusted
+            expirationSeconds: 3600
+            path: token
     - name: rclone-config
       configMap:
         name: rclone-config

@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
 - ../base
 - gardener-prow-copy-images_serviceaccount.yaml
+- gardener-prow-gcs-cleanup_serviceaccount.yaml
 
 patches:
 - path: patch-gcs-token-audience.yaml
