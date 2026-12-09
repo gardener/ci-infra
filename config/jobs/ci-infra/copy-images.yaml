@@ -35,6 +35,13 @@ postsubmits:
         - name: gcp-token
           mountPath: /var/run/secrets/gcp-token
           readOnly: true
+        # Docker Hub pull credentials (anti rate-limiting). Docker Hub has no
+        # workload-identity equivalent, so this stays a static token. gcrane's
+        # keychain uses this config.json for docker.io sources and ADC (above)
+        # for the Artifact Registry destination.
+        - name: docker-config
+          mountPath: /root/.docker
+          readOnly: true
       volumes:
       - name: gcp-credentials
         secret:
@@ -46,3 +53,9 @@ postsubmits:
               audience: gardener-prow-trusted-shoot/providers/prow-trusted
               expirationSeconds: 3600
               path: token
+      - name: docker-config
+        secret:
+          secretName: dockerhub-gardenercirobot
+          items:
+          - key: .dockerconfigjson
+            path: config.json
