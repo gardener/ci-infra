@@ -32,6 +32,29 @@ On every `pull_request` `labeled` event it checks the added label:
 To keep the noise down, a previous warning for the same label is deleted before a new one is
 posted, so there is at most one warning per label on a pull request.
 
+## Restricted labels and commits by disallowed users
+
+Some `label.restricted_labels` labels enable an automated process flow, e.g. `skip-review` lets
+Tide merge a pull request without review. A user with write access could abuse this: they let an
+allowed user (e.g. renovate) set the label, then push their own commit to the open pull request,
+so their change merges without review.
+
+To prevent this, a restricted label is only allowed to stand while **every commit in the pull
+request was contributed by a user allowed to set that label** (the Prow user, or an `allowed_users`
+/ `allowed_teams` entry). The plugin enforces this on two events:
+
+- `pull_request` `labeled`: when a restricted label is added, if the pull request already contains
+  a commit by anyone else, the label is removed again.
+- `pull_request` `synchronize` (a push to the pull request's head): if a push leaves the pull
+  request with a commit by anyone else, every restricted label it carries is removed.
+
+Pushing to such a pull request is not forbidden; it simply stops the automated process the label
+enables, and the pull request goes through the regular review process. A commit is attributed via
+its GitHub author and committer login; a commit GitHub cannot attribute to any account (neither
+author nor committer resolves to a login) is treated as contributed by a disallowed user. The
+always protected `approved` and `lgtm` labels are intentionally left to the upstream `approve` and
+`lgtm` plugins, which already drop them on new commits.
+
 ## Periodic reconciliation
 
 GitHub webhook deliveries are acknowledged before they are processed and are never redelivered.
@@ -40,11 +63,12 @@ or a restart while the event was being handled — that label would otherwise st
 
 To close this gap, the plugin periodically re-scans the open pull requests in the repos where it
 is enabled (`--update-period`, default `1m`, `0` disables it). For every protected label still
-present it determines, via the issue events, who last added it and enforces the same rule as the
-webhook path. The enforcement is idempotent, so the reconciliation and the webhook handler can
-run against the same pull request without conflicting. The period is kept short on purpose: Tide
-can merge a pull request within a couple of minutes once it is approved, so a slower safety net
-could let a manually labeled pull request merge before the label is removed.
+present it determines, via the issue events, who last added it and enforces the "only allowed
+users may set the label" rule of the webhook path. The enforcement is idempotent, so the
+reconciliation and the webhook handler can run against the same pull request without conflicting.
+The period is kept short on purpose: Tide can merge a pull request within a couple of minutes once
+it is approved, so a slower safety net could let a manually labeled pull request merge before the
+label is removed. (The commit-based rule above is enforced only on the webhook path.)
 
 To keep the GitHub API usage low, the reconciliation uses one search per scope (all protected
 labels OR-ed in a single `label:` query) and only fetches the issue events of pull requests whose

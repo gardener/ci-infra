@@ -58,6 +58,15 @@ func hasManualApprovalNotification(comments []github.IssueComment) bool {
 	return false
 }
 
+// commitBy returns a commit whose GitHub author and committer are the given login. An empty login
+// means GitHub could not attribute the commit to an account.
+func commitBy(login string) github.RepositoryCommit {
+	return github.RepositoryCommit{
+		Author:    github.User{Login: login},
+		Committer: github.User{Login: login},
+	}
+}
+
 var _ = Describe("Server", func() {
 	Describe("#handlePullRequest", func() {
 		var (
@@ -97,7 +106,9 @@ var _ = Describe("Server", func() {
 		type testCase struct {
 			action       github.PullRequestEventAction
 			label        string
+			prLabels     []string
 			user         string
+			commits      []github.RepositoryCommit
 			seedComments []github.IssueComment
 			teamMembers  []string
 
@@ -134,6 +145,12 @@ var _ = Describe("Server", func() {
 					Repo:   github.Repo{Owner: github.User{Login: testOrg}, Name: testRepo},
 					Label:  github.Label{Name: tc.label},
 					Sender: github.User{Login: tc.user},
+				}
+				for _, name := range tc.prLabels {
+					event.PullRequest.Labels = append(event.PullRequest.Labels, github.Label{Name: name})
+				}
+				if len(tc.commits) > 0 {
+					fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = tc.commits
 				}
 
 				Expect(server.handlePullRequest(server.log, event)).To(Succeed())
@@ -204,6 +221,20 @@ var _ = Describe("Server", func() {
 				expectWarnings:     1,
 				expectCommand:      "/label skip-review",
 			}),
+			Entry("removes a restricted label added by an allowed user when the pull request contains a disallowed commit", testCase{
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("mallory")},
+				expectLabelRemoved: true,
+				expectWarnings:     1,
+			}),
+			Entry("keeps a restricted label when all commits are by allowed contributors", testCase{
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy(fakegithub.Bot + "[bot]")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
 			Entry("ignores an unprotected label", testCase{
 				label:              "kind/bug",
 				user:               "mallory",
@@ -213,14 +244,14 @@ var _ = Describe("Server", func() {
 			Entry("replaces a previous warning for the same label", testCase{
 				label:              "approved",
 				user:               "mallory",
-				seedComments:       []github.IssueComment{{ID: 1, Body: "@mallory an old warning\n" + warningMarker("approved"), User: github.User{Login: fakegithub.Bot}}},
+				seedComments:       []github.IssueComment{{ID: 1, Body: "@mallory an old warning\n" + warningMarker("approved", warningReasonManualLabel), User: github.User{Login: fakegithub.Bot}}},
 				expectLabelRemoved: true,
 				expectWarnings:     1,
 			}),
 			Entry("keeps a previous warning for a different label", testCase{
 				label:              "approved",
 				user:               "mallory",
-				seedComments:       []github.IssueComment{{ID: 1, Body: "@mallory an old warning\n" + warningMarker("lgtm"), User: github.User{Login: fakegithub.Bot}}},
+				seedComments:       []github.IssueComment{{ID: 1, Body: "@mallory an old warning\n" + warningMarker("lgtm", warningReasonManualLabel), User: github.User{Login: fakegithub.Bot}}},
 				expectLabelRemoved: true,
 				expectWarnings:     2,
 			}),
@@ -228,6 +259,68 @@ var _ = Describe("Server", func() {
 				action:             github.PullRequestActionOpened,
 				label:              "approved",
 				user:               "mallory",
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+
+			Entry("removes a restricted label on push when the pull request contains a disallowed commit", testCase{
+				action:             github.PullRequestActionSynchronize,
+				label:              "skip-review",
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("mallory")},
+				expectLabelRemoved: true,
+				expectWarnings:     1,
+			}),
+			Entry("keeps an existing manual-label warning when posting a commit-author warning for the same label", testCase{
+				action:             github.PullRequestActionSynchronize,
+				label:              "skip-review",
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy("mallory")},
+				seedComments:       []github.IssueComment{{ID: 1, Body: "@mallory an old warning\n" + warningMarker("skip-review", warningReasonManualLabel), User: github.User{Login: fakegithub.Bot}}},
+				expectLabelRemoved: true,
+				expectWarnings:     2,
+			}),
+			Entry("removes a restricted label on push when a commit cannot be attributed to a GitHub account", testCase{
+				action:             github.PullRequestActionSynchronize,
+				label:              "skip-review",
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy("")},
+				expectLabelRemoved: true,
+				expectWarnings:     1,
+			}),
+			Entry("keeps a restricted label on push when all commits are by an allowed user", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy("renovate[bot]")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("keeps a restricted label on push when all commits are by a member of an allowed team", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy("alice")},
+				teamMembers:        []string{"alice"},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("keeps a restricted label on push when all commits are by the prow user", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitBy(fakegithub.Bot + "[bot]")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("leaves approved and lgtm labels to the approve and lgtm plugins on push", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"approved", "lgtm"},
+				commits:            []github.RepositoryCommit{commitBy("mallory")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("ignores unprotected labels on push", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"kind/bug"},
+				commits:            []github.RepositoryCommit{commitBy("mallory")},
 				expectLabelRemoved: false,
 				expectWarnings:     0,
 			}),

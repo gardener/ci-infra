@@ -160,7 +160,7 @@ func (s *Server) enforceCandidate(c *candidate) error {
 			log.WithField("label", label).Debug("Label actor unknown or label already removed, skipping.")
 			continue
 		}
-		if err := s.enforceLabel(log.WithField("label", label), c.org, c.repo, c.number, label, actor); err != nil {
+		if _, err := s.enforceLabel(log.WithField("label", label), c.org, c.repo, c.number, label, actor); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -188,12 +188,12 @@ func collectScopeSearches(config *plugins.Configuration, orgs, repos []string) [
 			addTo(orgWide, org, label)
 		}
 		for key, restrictedLabels := range config.Label.RestrictedLabels {
-			for _, restricted := range restrictedLabels {
+			for _, restrictedLabel := range restrictedLabels {
 				switch {
 				case key == "*" || key == org:
-					addTo(orgWide, org, restricted.Label)
+					addTo(orgWide, org, restrictedLabel.Label)
 				case strings.HasPrefix(key, org+"/"):
-					addTo(repoScoped, key, restricted.Label)
+					addTo(repoScoped, key, restrictedLabel.Label)
 				}
 			}
 		}
@@ -208,9 +208,9 @@ func collectScopeSearches(config *plugins.Configuration, orgs, repos []string) [
 			addTo(repoScoped, orgRepo, label)
 		}
 		for key, restrictedLabels := range config.Label.RestrictedLabels {
-			for _, restricted := range restrictedLabels {
+			for _, restrictedLabel := range restrictedLabels {
 				if key == "*" || key == org || key == orgRepo {
-					addTo(repoScoped, orgRepo, restricted.Label)
+					addTo(repoScoped, orgRepo, restrictedLabel.Label)
 				}
 			}
 		}
@@ -239,7 +239,7 @@ func configFingerprint(config *plugins.Configuration, orgs, repos []string) (str
 	scopes := append(append([]string{}, orgs...), repos...)
 	sort.Strings(scopes)
 
-	restricted := make(map[string][]plugins.RestrictedLabel, len(config.Label.RestrictedLabels))
+	restrictedLabels := make(map[string][]plugins.RestrictedLabel, len(config.Label.RestrictedLabels))
 	for key, entries := range config.Label.RestrictedLabels {
 		normalized := make([]plugins.RestrictedLabel, len(entries))
 		copy(normalized, entries)
@@ -248,13 +248,13 @@ func configFingerprint(config *plugins.Configuration, orgs, repos []string) (str
 			normalized[i].AllowedTeams = sortedCopy(normalized[i].AllowedTeams)
 		}
 		sort.Slice(normalized, func(i, j int) bool { return normalized[i].Label < normalized[j].Label })
-		restricted[key] = normalized
+		restrictedLabels[key] = normalized
 	}
 
 	data, err := json.Marshal(struct {
 		Scopes           []string
 		RestrictedLabels map[string][]plugins.RestrictedLabel
-	}{Scopes: scopes, RestrictedLabels: restricted})
+	}{Scopes: scopes, RestrictedLabels: restrictedLabels})
 	if err != nil {
 		return "", err
 	}
