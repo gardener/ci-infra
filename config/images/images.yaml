@@ -488,6 +488,7 @@ images:
   - 4.2.3
   - 4.2.4
   - 4.2.5
+  - 4.2.6
 - source: victoriametrics/operator
   destination: europe-docker.pkg.dev/gardener-project/releases/3rd/victoriametrics/operator
   tags:
