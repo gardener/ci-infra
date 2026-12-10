@@ -578,10 +578,12 @@ images:
 - source: istio/proxyv2
   destination: europe-docker.pkg.dev/gardener-project/releases/3rd/istio/proxyv2
   tags:
+  - 1.29.10-distroless
   - 1.32.0-distroless
   - 1.32.1-distroless
 - source: istio/pilot
   destination: europe-docker.pkg.dev/gardener-project/releases/3rd/istio/pilot
   tags:
+  - 1.29.10-distroless
   - 1.32.0-distroless
   - 1.32.1-distroless
