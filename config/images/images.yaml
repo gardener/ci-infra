@@ -566,6 +566,7 @@ images:
   - v3.7.19
   - v3.7.20
   - v3.8.0
+  - v3.8.1
   - v3.8.2
 # athens
 - source: gomods/athens
