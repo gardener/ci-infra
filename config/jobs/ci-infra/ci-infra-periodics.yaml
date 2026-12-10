@@ -423,7 +423,7 @@ periodics:
   spec:
     serviceAccountName: gardener-prow-gcs-cleanup
     containers:
-    - image: rclone/rclone:1.76.0
+    - image: rclone/rclone:1.76.1
       command:
       - rclone
       args:
