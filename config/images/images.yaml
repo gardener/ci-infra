@@ -220,6 +220,7 @@ images:
   - v2.2.36
   - v2.2.37
   - v2.2.38
+  - v2.2.39
   - v2.2.40
 - source: ghcr.io/credativ/valitail
   destination: europe-docker.pkg.dev/gardener-project/releases/3rd/credativ/valitail
