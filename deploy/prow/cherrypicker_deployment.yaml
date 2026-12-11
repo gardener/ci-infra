@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
       - name: cherrypicker
-        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/cherrypicker:v20261210-fc52b70
+        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/cherrypicker:v20261211-507cd95
         imagePullPolicy: Always
         args:
         - --github-app-id=$(GITHUB_APP_ID)
