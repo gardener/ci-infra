@@ -105,10 +105,11 @@ var _ = Describe("Server", func() {
 			Expect(err).NotTo(HaveOccurred())
 
 			server = &Server{
-				ghc:            fakeGithub,
-				log:            logrus.NewEntry(logrus.StandardLogger()),
-				configAgent:    configAgent,
-				botUserChecker: botUserChecker,
+				ghc:                 fakeGithub,
+				log:                 logrus.NewEntry(logrus.StandardLogger()),
+				configAgent:         configAgent,
+				botUserChecker:      botUserChecker,
+				allowedContributors: sets.New("trusted-contributor[bot]"),
 			}
 		})
 
@@ -250,6 +251,22 @@ var _ = Describe("Server", func() {
 				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
 				expectLabelRemoved: false,
 				expectWarnings:     0,
+			}),
+			Entry("keeps a restricted label when a commit is authored by a globally allowed contributor", testCase{
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("trusted-contributor[bot]")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("removes a restricted label that a globally allowed contributor added manually", testCase{
+				// trusted-contributor[bot] is an allowed contributor (commits) but not an allowed_user,
+				// so it may not set the label itself.
+				label:              "skip-review",
+				user:               "trusted-contributor[bot]",
+				expectLabelRemoved: true,
+				expectWarnings:     1,
+				expectCommand:      "/label skip-review",
 			}),
 			Entry("ignores an unprotected label", testCase{
 				label:              "kind/bug",

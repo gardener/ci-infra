@@ -13,6 +13,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"sigs.k8s.io/prow/pkg/config"
 	"sigs.k8s.io/prow/pkg/github"
 	"sigs.k8s.io/prow/pkg/labels"
@@ -89,6 +90,13 @@ type Server struct {
 	// botUserChecker reports whether a login is the Prow user this plugin runs as. It already
 	// handles the "[bot]" suffix that GitHub Apps carry.
 	botUserChecker func(candidate string) bool
+
+	// allowedContributors are GitHub logins (lowercased) always treated as allowed commit
+	// contributors by the restricted-label commit rule, in addition to each label's configured
+	// allowed_users and allowed_teams. It does NOT grant the right to set a label manually. This
+	// covers bots that legitimately add commits to a pull request without being label setters, e.g.
+	// an automation bot that reformats or tidies the commits of another bot's pull request.
+	allowedContributors sets.Set[string]
 
 	// lastReconcile is the start time of the last successful reconciliation. It is only accessed
 	// by the single reconciliation goroutine. The next pass only fetches events for pull requests
@@ -271,10 +279,14 @@ func (s *Server) disallowedCommitContributor(org string, restrictedLabel plugins
 	return "", false, nil
 }
 
-// contributorAllowed reports whether the login is the Prow user or allowed to set the restricted
-// label.
+// contributorAllowed reports whether the login is the Prow user, a globally allowed contributor, or
+// allowed to set the restricted label. The allowed-contributors list only applies here (the commit
+// rule), not to setting a label manually.
 func (s *Server) contributorAllowed(org string, restrictedLabel plugins.RestrictedLabel, login string) (bool, error) {
 	if s.botUserChecker(login) {
+		return true, nil
+	}
+	if s.allowedContributors.Has(strings.ToLower(login)) {
 		return true, nil
 	}
 	return s.userAllowedForRestrictedLabel(org, restrictedLabel, login)

@@ -80,10 +80,11 @@ var _ = Describe("Server", func() {
 			Expect(err).NotTo(HaveOccurred())
 
 			server = &Server{
-				ghc:            fakeGithub,
-				log:            logrus.NewEntry(logrus.StandardLogger()),
-				configAgent:    configAgent,
-				botUserChecker: botUserChecker,
+				ghc:                 fakeGithub,
+				log:                 logrus.NewEntry(logrus.StandardLogger()),
+				configAgent:         configAgent,
+				botUserChecker:      botUserChecker,
+				allowedContributors: sets.New("trusted-contributor[bot]"),
 			}
 		})
 
@@ -153,6 +154,16 @@ var _ = Describe("Server", func() {
 		It("keeps a restricted label when all its commits are by allowed contributors", func() {
 			seedPR("skip-review", "renovate[bot]")
 			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("renovate[bot]")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(fakeGithub.IssueLabelsRemoved).To(BeEmpty())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(0))
+		})
+
+		It("keeps a restricted label when a commit is authored by a globally allowed contributor", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("trusted-contributor[bot]")}
 
 			Expect(server.reconcile()).To(Succeed())
 

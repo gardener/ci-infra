@@ -32,6 +32,7 @@ spec:
         - --github-endpoint=https://api.github.com
         - --github-app-id=$(GITHUB_APP_ID)
         - --github-app-private-key-path=/etc/github/cert
+        - --allowed-contributor=federated-github-access[bot]
         env:
         - name: GITHUB_APP_ID
           valueFrom:

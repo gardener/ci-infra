@@ -56,6 +56,12 @@ commit GitHub cannot attribute to any account (no author login) is treated as co
 disallowed user. The always protected `approved` and `lgtm` labels are intentionally left to the
 upstream `approve` and `lgtm` plugins, which already drop them on new commits.
 
+Some bots legitimately add commits to a pull request without being entitled to set the label
+themselves — e.g. an automation that reformats or tidies the commits of another bot's pull request.
+Their logins can be passed via the `--allowed-contributor` flag (repeatable). Such a login is then
+treated as an allowed contributor by this commit rule only; it does **not** allow the login to set
+a restricted label manually (that still requires an `allowed_users` / `allowed_teams` entry).
+
 ## Periodic reconciliation
 
 GitHub webhook deliveries are acknowledged before they are processed and are never redelivered.
