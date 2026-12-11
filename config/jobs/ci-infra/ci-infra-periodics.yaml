@@ -158,6 +158,10 @@ periodics:
           secretKeyRef:
             name: autobumper-github-app
             key: appid
+      - name: GIT_COMMITTER_NAME
+        value: "gardener-prow-autobumper[bot]"
+      - name: GIT_COMMITTER_EMAIL
+        value: "gardener-prow-autobumper[bot]@users.noreply.github.com"
     volumes:
     - name: github-app
       secret:
@@ -197,6 +201,10 @@ periodics:
           secretKeyRef:
             name: autobumper-github-app
             key: appid
+      - name: GIT_COMMITTER_NAME
+        value: "gardener-prow-autobumper[bot]"
+      - name: GIT_COMMITTER_EMAIL
+        value: "gardener-prow-autobumper[bot]@users.noreply.github.com"
     volumes:
     - name: github-app
       secret:
@@ -236,6 +244,10 @@ periodics:
           secretKeyRef:
             name: autobumper-github-app
             key: appid
+      - name: GIT_COMMITTER_NAME
+        value: "gardener-prow-autobumper[bot]"
+      - name: GIT_COMMITTER_EMAIL
+        value: "gardener-prow-autobumper[bot]@users.noreply.github.com"
     volumes:
     - name: github-app
       secret:
@@ -275,6 +287,10 @@ periodics:
           secretKeyRef:
             name: autobumper-github-app
             key: appid
+      - name: GIT_COMMITTER_NAME
+        value: "gardener-prow-autobumper[bot]"
+      - name: GIT_COMMITTER_EMAIL
+        value: "gardener-prow-autobumper[bot]@users.noreply.github.com"
     volumes:
     - name: github-app
       secret:
