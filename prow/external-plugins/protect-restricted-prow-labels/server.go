@@ -195,6 +195,7 @@ func (s *Server) isAllowed(org, repo, label, user string) (protected, allowed bo
 		return false, false, nil
 	}
 
+	// A signiture is only as good as the mechanism checking it
 	for _, allowedUser := range restricted.AllowedUsers {
 		if strings.EqualFold(allowedUser, user) {
 			return true, true, nil
