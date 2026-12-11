@@ -15,7 +15,7 @@ presubmits:
       spec:
         containers:
           - name: test-integration
-            image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261210-70b7053-1.26
+            image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261211-f4c0294-1.26
             command:
               - make
             args:
@@ -46,7 +46,7 @@ periodics:
     spec:
       containers:
         - name: test-integration
-          image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261210-70b7053-1.26
+          image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261211-f4c0294-1.26
           command:
             - make
           args:
