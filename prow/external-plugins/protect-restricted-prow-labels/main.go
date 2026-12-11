@@ -64,7 +64,7 @@ func gatherOptions() options {
 	fs.StringVar(&o.webhookSecretFile, "hmac-secret-file", "/etc/webhook/hmac", "Path to the file containing the GitHub HMAC secret.")
 	fs.StringVar(&o.logLevel, "log-level", "debug", fmt.Sprintf("Log level is one of %v.", logrus.AllLevels))
 	fs.DurationVar(&o.updatePeriod, "update-period", time.Minute, "Period between periodic reconciliations of all open pull requests. Set to 0 to disable.")
-	fs.Var(&o.allowedContributors, "allowed-contributor", "GitHub login always allowed to author commits in a pull request that carries a restricted label, in addition to each label's allowed_users/allowed_teams. This does not allow the login to set a restricted label manually. Can be passed multiple times.")
+	fs.Var(&o.allowedContributors, "allowed-contributor", "GitHub login always allowed to author or commit changes in a pull request that carries a restricted label, in addition to each label's allowed_users/allowed_teams. This does not allow the login to set a restricted label manually. Can be passed multiple times.")
 
 	o.pluginsConfig.PluginConfigPathDefault = "/etc/plugins/plugins.yaml"
 	for _, group := range []prowflagutil.OptionGroup{&o.github, &o.kubernetes, &o.pluginsConfig, &o.instrumentationOptions} {

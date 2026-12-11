@@ -171,6 +171,16 @@ var _ = Describe("Server", func() {
 			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(0))
 		})
 
+		It("removes a restricted label when a commit's committer is a disallowed account", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "mallory")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(labelRemoved("skip-review")).To(BeTrue())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(1))
+		})
+
 		It("removes a restricted label over a disallowed commit even when its actor cannot be determined", func() {
 			fakeGithub.Issues[testNumber] = &github.Issue{
 				Number:  testNumber,

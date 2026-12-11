@@ -40,21 +40,28 @@ allowed user (e.g. renovate) set the label, then push their own commit to the op
 so their change merges without review.
 
 To prevent this, a restricted label is only allowed to stand while **every commit in the pull
-request was contributed by a user allowed to set that label** (the Prow user, or an `allowed_users`
-/ `allowed_teams` entry). The plugin enforces this on two events:
+request was contributed by a user allowed to set that label**. For each commit the plugin checks
+both the GitHub author and the committer:
+
+- the **author** must be an allowed contributor — the Prow user, or an `allowed_users` /
+  `allowed_teams` entry;
+- the **committer** must be an allowed contributor as well, or GitHub's `web-flow` account — the
+  generic committer for commits made through the web UI or API (as renovate's commits use). A
+  `web-flow` commit is only accepted when it carries a **verified GitHub signature**, so a commit
+  whose committer was merely set to `web-flow` locally (which GitHub does not sign) is rejected.
+
+A commit GitHub cannot attribute to an account (a missing author or committer login) counts as
+contributed by a disallowed user. The plugin enforces this on two events:
 
 - `pull_request` `labeled`: when a restricted label is added, if the pull request already contains
-  a commit by anyone else, the label is removed again.
+  a commit by a disallowed user, the label is removed again.
 - `pull_request` `synchronize` (a push to the pull request's head): if a push leaves the pull
-  request with a commit by anyone else, every restricted label it carries is removed.
+  request with a commit by a disallowed user, every restricted label it carries is removed.
 
 Pushing to such a pull request is not forbidden; it simply stops the automated process the label
-enables, and the pull request goes through the regular review process. A commit is attributed via
-its GitHub author login (not the committer: a commit created through GitHub's web UI or API — e.g.
-renovate's — carries GitHub's `web-flow` account as committer, which is never an allowed user); a
-commit GitHub cannot attribute to any account (no author login) is treated as contributed by a
-disallowed user. The always protected `approved` and `lgtm` labels are intentionally left to the
-upstream `approve` and `lgtm` plugins, which already drop them on new commits.
+enables, and the pull request goes through the regular review process. The always protected
+`approved` and `lgtm` labels are intentionally left to the upstream `approve` and `lgtm` plugins,
+which already drop them on new commits.
 
 Some bots legitimately add commits to a pull request without being entitled to set the label
 themselves — e.g. an automation that reformats or tidies the commits of another bot's pull request.

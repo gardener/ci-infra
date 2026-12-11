@@ -58,22 +58,30 @@ func hasManualApprovalNotification(comments []github.IssueComment) bool {
 	return false
 }
 
-// commitBy returns a commit whose GitHub author is the given login. An empty login means GitHub
-// could not attribute the commit to an account. The committer is intentionally left unset, as the
-// plugin only checks the author.
+// commitBy returns a commit authored and committed by the given login. An empty login means GitHub
+// could not attribute the commit to an account.
 func commitBy(login string) github.RepositoryCommit {
 	return github.RepositoryCommit{
-		Author: github.User{Login: login},
+		Author:    github.User{Login: login},
+		Committer: github.User{Login: login},
 	}
 }
 
-// commitAuthoredBy returns a commit whose GitHub author and committer are distinct logins, used to
-// verify that the committer is not considered when attributing a commit.
+// commitAuthoredBy returns a commit whose GitHub author and committer are distinct logins, e.g. a
+// commit created through GitHub, which carries the web-flow account as committer.
 func commitAuthoredBy(author, committer string) github.RepositoryCommit {
 	return github.RepositoryCommit{
 		Author:    github.User{Login: author},
 		Committer: github.User{Login: committer},
 	}
+}
+
+// webFlowCommit returns a commit authored by author and committed by GitHub's web-flow account with
+// a verified GitHub signature, as renovate's and federated-github-access's commits look.
+func webFlowCommit(author string) github.RepositoryCommit {
+	commit := commitAuthoredBy(author, gitHubWebFlowLogin)
+	commit.Commit.Verification = &github.SignatureVerification{Verified: true}
+	return commit
 }
 
 var _ = Describe("Server", func() {
@@ -248,9 +256,27 @@ var _ = Describe("Server", func() {
 			Entry("keeps a restricted label when a commit by an allowed author was committed by GitHub", testCase{
 				label:              "skip-review",
 				user:               "renovate[bot]",
-				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
+				commits:            []github.RepositoryCommit{webFlowCommit("renovate[bot]")},
 				expectLabelRemoved: false,
 				expectWarnings:     0,
+			}),
+			Entry("removes a restricted label when a web-flow committed commit is not GitHub-signed", testCase{
+				// The committer is web-flow but the commit carries no verified GitHub signature, so the
+				// committer was likely forged locally.
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
+				expectLabelRemoved: true,
+				expectWarnings:     1,
+			}),
+			Entry("removes a restricted label when a commit's committer is a disallowed account", testCase{
+				// The author is allowed, but the committer is neither an allowed contributor nor
+				// GitHub's web-flow account.
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "mallory")},
+				expectLabelRemoved: true,
+				expectWarnings:     1,
 			}),
 			Entry("keeps a restricted label when a commit is authored by a globally allowed contributor", testCase{
 				label:              "skip-review",
@@ -304,7 +330,7 @@ var _ = Describe("Server", func() {
 				expectLabelRemoved: true,
 				expectWarnings:     1,
 			}),
-			Entry("keeps an existing manual-label warning when posting a commit-author warning for the same label", testCase{
+			Entry("keeps an existing manual-label warning when posting a commit-contributor warning for the same label", testCase{
 				action:             github.PullRequestActionSynchronize,
 				label:              "skip-review",
 				prLabels:           []string{"skip-review"},
@@ -331,7 +357,7 @@ var _ = Describe("Server", func() {
 			Entry("keeps a restricted label on push when a commit by an allowed author was committed by GitHub", testCase{
 				action:             github.PullRequestActionSynchronize,
 				prLabels:           []string{"skip-review"},
-				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
+				commits:            []github.RepositoryCommit{webFlowCommit("renovate[bot]")},
 				expectLabelRemoved: false,
 				expectWarnings:     0,
 			}),

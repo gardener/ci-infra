@@ -33,14 +33,18 @@ const warningMarkerPrefix = "<!-- protect-restricted-prow-labels"
 // Warning reasons distinguish the markers of the two kinds of warning the plugin posts for the
 // same label, so they are deduplicated independently instead of overwriting each other.
 const (
-	warningReasonManualLabel  = "manual-label"
-	warningReasonCommitAuthor = "commit-author"
+	warningReasonManualLabel       = "manual-label"
+	warningReasonCommitContributor = "commit-contributor"
 )
 
 // warningMarker returns the marker identifying a warning about the given label and reason.
 func warningMarker(label, reason string) string {
 	return fmt.Sprintf("%s: %s %s -->", warningMarkerPrefix, strings.ToLower(label), reason)
 }
+
+// gitHubWebFlowLogin is GitHub's generic committer account for commits created through its web UI
+// or API (e.g. renovate's and federated-github-access's). It is always accepted as a committer.
+const gitHubWebFlowLogin = "web-flow"
 
 // manualApprovalText only appears in the approve plugin's notification when the `approved` label
 // was added manually. Keep it in sync with the approve plugin's notification template:
@@ -251,29 +255,45 @@ func (s *Server) enforceAllowedContributors(log *logrus.Entry, org, repo string,
 	if err := s.ghc.RemoveLabel(org, repo, number, labelName); err != nil {
 		return fmt.Errorf("failed to remove label %q: %w", labelName, err)
 	}
-	return s.postWarning(log, org, repo, number, labelName, warningReasonCommitAuthor, commitRemovalWarning(contributor, strings.ToLower(labelName)))
+	return s.postWarning(log, org, repo, number, labelName, warningReasonCommitContributor, commitRemovalWarning(contributor, strings.ToLower(labelName)))
 }
 
-// disallowedCommitContributor returns the login of the first commit author not allowed to set the
-// restricted label, and whether one was found. A commit GitHub cannot attribute to any account
-// (empty author login) is counted as disallowed (with an empty login), as it cannot be attributed
-// to an allowed one.
-//
-// Only the author is checked, not the committer: a commit created through GitHub's web UI or API
-// (e.g. renovate's) carries GitHub's web-flow account as committer, which is never an allowed user
-// and would strip the label from legitimate bot pull requests.
+// disallowedCommitContributor returns the login of the first commit contributor not allowed to set
+// the restricted label, and whether one was found. Both the author and the committer must be
+// allowed, except that `web-flow` is accepted as a committer when the commit carries a verified
+// GitHub signature: `web-flow` is GitHub's generic account for commits created through its web
+// interface or API, and those are signed by GitHub, so requiring the signature rejects a commit
+// whose committer was merely set to `web-flow` locally. A commit GitHub cannot attribute to an
+// account (an empty author or committer login) is counted as disallowed, with an empty login
+// returned, as it cannot be attributed to an allowed one.
 func (s *Server) disallowedCommitContributor(org string, restrictedLabel plugins.RestrictedLabel, commits []github.RepositoryCommit) (string, bool, error) {
 	for _, commit := range commits {
-		login := commit.Author.Login
-		if login == "" {
+		if commit.Author.Login == "" || commit.Committer.Login == "" {
 			return "", true, nil
 		}
-		allowed, err := s.contributorAllowed(org, restrictedLabel, login)
+
+		allowed, err := s.contributorAllowed(org, restrictedLabel, commit.Author.Login)
 		if err != nil {
 			return "", false, err
 		}
 		if !allowed {
-			return login, true, nil
+			return commit.Author.Login, true, nil
+		}
+
+		// The GitHub web-flow account is accepted as a committer only when the commit is signed by
+		// GitHub, which a locally-forged web-flow committer cannot produce.
+		if commit.Committer.Login == gitHubWebFlowLogin {
+			if verification := commit.Commit.Verification; verification != nil && verification.Verified {
+				continue
+			}
+			return commit.Author.Login, true, nil
+		}
+		allowed, err = s.contributorAllowed(org, restrictedLabel, commit.Committer.Login)
+		if err != nil {
+			return "", false, err
+		}
+		if !allowed {
+			return commit.Committer.Login, true, nil
 		}
 	}
 	return "", false, nil
