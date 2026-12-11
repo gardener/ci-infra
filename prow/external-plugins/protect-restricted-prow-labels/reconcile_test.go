@@ -28,6 +28,17 @@ func (c *eventCountingClient) ListIssueEvents(org, repo string, number int) ([]g
 	return c.FakeClient.ListIssueEvents(org, repo, number)
 }
 
+// commitCountingClient counts how often ListPullRequestCommits is called.
+type commitCountingClient struct {
+	*fakegithub.FakeClient
+	listCommitsCalls int
+}
+
+func (c *commitCountingClient) ListPullRequestCommits(org, repo string, number int) ([]github.RepositoryCommit, error) {
+	c.listCommitsCalls++
+	return c.FakeClient.ListPullRequestCommits(org, repo, number)
+}
+
 // primeConfigFingerprint records the current config as the last-seen one, so a following reconcile
 // does not treat it as a config change (which would reset the watermark).
 func primeConfigFingerprint(s *Server) {
@@ -69,10 +80,11 @@ var _ = Describe("Server", func() {
 			Expect(err).NotTo(HaveOccurred())
 
 			server = &Server{
-				ghc:            fakeGithub,
-				log:            logrus.NewEntry(logrus.StandardLogger()),
-				configAgent:    configAgent,
-				botUserChecker: botUserChecker,
+				ghc:                 fakeGithub,
+				log:                 logrus.NewEntry(logrus.StandardLogger()),
+				configAgent:         configAgent,
+				botUserChecker:      botUserChecker,
+				allowedContributors: sets.New("trusted-contributor[bot]"),
 			}
 		})
 
@@ -127,6 +139,119 @@ var _ = Describe("Server", func() {
 
 			Expect(labelRemoved("skip-review")).To(BeTrue())
 			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(1))
+		})
+
+		It("removes a restricted label added by an allowed user when the pull request contains a disallowed commit", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("mallory")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(labelRemoved("skip-review")).To(BeTrue())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(1))
+		})
+
+		It("keeps a restricted label when all its commits are by allowed contributors", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("renovate[bot]")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(fakeGithub.IssueLabelsRemoved).To(BeEmpty())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(0))
+		})
+
+		It("keeps a restricted label when a commit is authored by a globally allowed contributor", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("renovate[bot]"), commitBy("trusted-contributor[bot]")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(fakeGithub.IssueLabelsRemoved).To(BeEmpty())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(0))
+		})
+
+		It("removes a restricted label when a commit's committer is a disallowed account", func() {
+			seedPR("skip-review", "renovate[bot]")
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "mallory")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(labelRemoved("skip-review")).To(BeTrue())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(1))
+		})
+
+		It("removes a restricted label over a disallowed commit even when its actor cannot be determined", func() {
+			fakeGithub.Issues[testNumber] = &github.Issue{
+				Number:  testNumber,
+				State:   "open",
+				HTMLURL: "https://github.com/" + testOrg + "/" + testRepo + "/pull/1",
+				Labels:  []github.Label{{Name: "skip-review"}},
+			}
+			// No labeled event, so the actor rule is skipped; the commit-based rule must still run.
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("mallory")}
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(labelRemoved("skip-review")).To(BeTrue())
+			Expect(countWarnings(fakeGithub.IssueComments[testNumber])).To(Equal(1))
+		})
+
+		It("does not fetch commits for a pull request carrying only always-protected labels", func() {
+			// approved/lgtm are not restricted labels, so the commit-based rule does not apply and no
+			// commits need to be fetched. Added by the prow user, so the actor rule keeps them.
+			fakeGithub.Issues[testNumber] = &github.Issue{
+				Number:  testNumber,
+				State:   "open",
+				HTMLURL: "https://github.com/" + testOrg + "/" + testRepo + "/pull/1",
+				Labels:  []github.Label{{Name: "approved"}, {Name: "lgtm"}},
+			}
+			fakeGithub.IssueEvents[testNumber] = []github.ListedIssueEvent{
+				{Event: github.IssueActionLabeled, Label: github.Label{Name: "approved"}, Actor: github.User{Login: fakegithub.Bot + "[bot]"}},
+				{Event: github.IssueActionLabeled, Label: github.Label{Name: "lgtm"}, Actor: github.User{Login: fakegithub.Bot + "[bot]"}},
+			}
+			counter := &commitCountingClient{FakeClient: fakeGithub}
+			server.ghc = counter
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(counter.listCommitsCalls).To(Equal(0))
+			Expect(fakeGithub.IssueLabelsRemoved).To(BeEmpty())
+		})
+
+		It("fetches a pull request's commits only once when it carries multiple restricted labels", func() {
+			server.configAgent.Set(&plugins.Configuration{
+				ExternalPlugins: map[string][]plugins.ExternalPlugin{
+					testOrg: {{Name: pluginName, Events: []string{"pull_request"}}},
+				},
+				Label: plugins.Label{RestrictedLabels: map[string][]plugins.RestrictedLabel{
+					testOrg: {
+						{Label: "skip-review", AllowedUsers: []string{"renovate[bot]"}},
+						{Label: "skip-ci", AllowedUsers: []string{"renovate[bot]"}},
+					},
+				}},
+			})
+			fakeGithub.Issues[testNumber] = &github.Issue{
+				Number:  testNumber,
+				State:   "open",
+				HTMLURL: "https://github.com/" + testOrg + "/" + testRepo + "/pull/1",
+				Labels:  []github.Label{{Name: "skip-review"}, {Name: "skip-ci"}},
+			}
+			fakeGithub.IssueEvents[testNumber] = []github.ListedIssueEvent{
+				{Event: github.IssueActionLabeled, Label: github.Label{Name: "skip-review"}, Actor: github.User{Login: "renovate[bot]"}},
+				{Event: github.IssueActionLabeled, Label: github.Label{Name: "skip-ci"}, Actor: github.User{Login: "renovate[bot]"}},
+			}
+			fakeGithub.CommitMap[testOrg+"/"+testRepo+"#1"] = []github.RepositoryCommit{commitBy("mallory")}
+			counter := &commitCountingClient{FakeClient: fakeGithub}
+			server.ghc = counter
+
+			Expect(server.reconcile()).To(Succeed())
+
+			Expect(counter.listCommitsCalls).To(Equal(1))
+			Expect(fakeGithub.IssueLabelsRemoved).To(ConsistOf(
+				testOrg+"/"+testRepo+"#1:skip-review",
+				testOrg+"/"+testRepo+"#1:skip-ci",
+			))
 		})
 
 		It("fetches a pull request's events only once when it carries multiple protected labels", func() {
