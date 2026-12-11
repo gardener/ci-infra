@@ -58,12 +58,21 @@ func hasManualApprovalNotification(comments []github.IssueComment) bool {
 	return false
 }
 
-// commitBy returns a commit whose GitHub author and committer are the given login. An empty login
-// means GitHub could not attribute the commit to an account.
+// commitBy returns a commit whose GitHub author is the given login. An empty login means GitHub
+// could not attribute the commit to an account. The committer is intentionally left unset, as the
+// plugin only checks the author.
 func commitBy(login string) github.RepositoryCommit {
 	return github.RepositoryCommit{
-		Author:    github.User{Login: login},
-		Committer: github.User{Login: login},
+		Author: github.User{Login: login},
+	}
+}
+
+// commitAuthoredBy returns a commit whose GitHub author and committer are distinct logins, used to
+// verify that the committer is not considered when attributing a commit.
+func commitAuthoredBy(author, committer string) github.RepositoryCommit {
+	return github.RepositoryCommit{
+		Author:    github.User{Login: author},
+		Committer: github.User{Login: committer},
 	}
 }
 
@@ -235,6 +244,13 @@ var _ = Describe("Server", func() {
 				expectLabelRemoved: false,
 				expectWarnings:     0,
 			}),
+			Entry("keeps a restricted label when a commit by an allowed author was committed by GitHub", testCase{
+				label:              "skip-review",
+				user:               "renovate[bot]",
+				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
 			Entry("ignores an unprotected label", testCase{
 				label:              "kind/bug",
 				user:               "mallory",
@@ -292,6 +308,13 @@ var _ = Describe("Server", func() {
 				action:             github.PullRequestActionSynchronize,
 				prLabels:           []string{"skip-review"},
 				commits:            []github.RepositoryCommit{commitBy("renovate[bot]")},
+				expectLabelRemoved: false,
+				expectWarnings:     0,
+			}),
+			Entry("keeps a restricted label on push when a commit by an allowed author was committed by GitHub", testCase{
+				action:             github.PullRequestActionSynchronize,
+				prLabels:           []string{"skip-review"},
+				commits:            []github.RepositoryCommit{commitAuthoredBy("renovate[bot]", "web-flow")},
 				expectLabelRemoved: false,
 				expectWarnings:     0,
 			}),

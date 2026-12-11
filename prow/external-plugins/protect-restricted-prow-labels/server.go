@@ -246,24 +246,26 @@ func (s *Server) enforceAllowedContributors(log *logrus.Entry, org, repo string,
 	return s.postWarning(log, org, repo, number, labelName, warningReasonCommitAuthor, commitRemovalWarning(contributor, strings.ToLower(labelName)))
 }
 
-// disallowedCommitContributor returns the login of the first commit author or committer not
-// allowed to set the restricted label, and whether one was found. A commit with no resolvable
-// GitHub account for either is counted as disallowed (with an empty login), as it cannot be
-// attributed to an allowed one.
+// disallowedCommitContributor returns the login of the first commit author not allowed to set the
+// restricted label, and whether one was found. A commit GitHub cannot attribute to any account
+// (empty author login) is counted as disallowed (with an empty login), as it cannot be attributed
+// to an allowed one.
+//
+// Only the author is checked, not the committer: a commit created through GitHub's web UI or API
+// (e.g. renovate's) carries GitHub's web-flow account as committer, which is never an allowed user
+// and would strip the label from legitimate bot pull requests.
 func (s *Server) disallowedCommitContributor(org string, restrictedLabel plugins.RestrictedLabel, commits []github.RepositoryCommit) (string, bool, error) {
 	for _, commit := range commits {
-		logins := commitLogins(commit)
-		if len(logins) == 0 {
+		login := commit.Author.Login
+		if login == "" {
 			return "", true, nil
 		}
-		for _, login := range logins {
-			allowed, err := s.contributorAllowed(org, restrictedLabel, login)
-			if err != nil {
-				return "", false, err
-			}
-			if !allowed {
-				return login, true, nil
-			}
+		allowed, err := s.contributorAllowed(org, restrictedLabel, login)
+		if err != nil {
+			return "", false, err
+		}
+		if !allowed {
+			return login, true, nil
 		}
 	}
 	return "", false, nil
@@ -276,19 +278,6 @@ func (s *Server) contributorAllowed(org string, restrictedLabel plugins.Restrict
 		return true, nil
 	}
 	return s.userAllowedForRestrictedLabel(org, restrictedLabel, login)
-}
-
-// commitLogins returns the distinct, non-empty GitHub logins resolved for a commit's author and
-// committer.
-func commitLogins(commit github.RepositoryCommit) []string {
-	var logins []string
-	if commit.Author.Login != "" {
-		logins = append(logins, commit.Author.Login)
-	}
-	if commit.Committer.Login != "" && !strings.EqualFold(commit.Committer.Login, commit.Author.Login) {
-		logins = append(logins, commit.Committer.Login)
-	}
-	return logins
 }
 
 // commitRemovalWarning is the comment posted when a restricted label is removed over a commit by a

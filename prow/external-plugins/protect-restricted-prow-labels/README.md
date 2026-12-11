@@ -50,10 +50,11 @@ request was contributed by a user allowed to set that label** (the Prow user, or
 
 Pushing to such a pull request is not forbidden; it simply stops the automated process the label
 enables, and the pull request goes through the regular review process. A commit is attributed via
-its GitHub author and committer login; a commit GitHub cannot attribute to any account (neither
-author nor committer resolves to a login) is treated as contributed by a disallowed user. The
-always protected `approved` and `lgtm` labels are intentionally left to the upstream `approve` and
-`lgtm` plugins, which already drop them on new commits.
+its GitHub author login (not the committer: a commit created through GitHub's web UI or API — e.g.
+renovate's — carries GitHub's `web-flow` account as committer, which is never an allowed user); a
+commit GitHub cannot attribute to any account (no author login) is treated as contributed by a
+disallowed user. The always protected `approved` and `lgtm` labels are intentionally left to the
+upstream `approve` and `lgtm` plugins, which already drop them on new commits.
 
 ## Periodic reconciliation
 
@@ -63,19 +64,23 @@ or a restart while the event was being handled — that label would otherwise st
 
 To close this gap, the plugin periodically re-scans the open pull requests in the repos where it
 is enabled (`--update-period`, default `1m`, `0` disables it). For every protected label still
-present it determines, via the issue events, who last added it and enforces the "only allowed
-users may set the label" rule of the webhook path. The enforcement is idempotent, so the
-reconciliation and the webhook handler can run against the same pull request without conflicting.
-The period is kept short on purpose: Tide can merge a pull request within a couple of minutes once
-it is approved, so a slower safety net could let a manually labeled pull request merge before the
-label is removed. (The commit-based rule above is enforced only on the webhook path.)
+present it enforces both rules of the webhook path: it determines, via the issue events, who last
+added the label and applies the "only allowed users may set the label" rule, and for a restricted
+label that still stands it additionally applies the commit-based rule, removing the label if the
+pull request contains a commit by a disallowed contributor (catching a missed `synchronize`). The
+enforcement is idempotent, so the reconciliation and the webhook handler can run against the same
+pull request without conflicting. The period is kept short on purpose: Tide can merge a pull
+request within a couple of minutes once it is approved, so a slower safety net could let a manually
+labeled pull request merge before the label is removed.
 
 To keep the GitHub API usage low, the reconciliation uses one search per scope (all protected
 labels OR-ed in a single `label:` query) and only fetches the issue events of pull requests whose
 `updated_at` changed since the last successful pass (minus a few minutes, as the GitHub search
-index can lag behind). On the first pass after a start it processes all pull requests the search
-returns. It also does a full pass whenever the plugin-relevant configuration changes, since a new
-label, repo or allowed user can bring pull requests into scope that an earlier pass skipped.
+index can lag behind). A pull request's commits are only fetched when it still carries a restricted
+label after the actor rule, i.e. when the commit-based rule actually has to run. On the first pass
+after a start it processes all pull requests the search returns. It also does a full pass whenever
+the plugin-relevant configuration changes, since a new label, repo or allowed user can bring pull
+requests into scope that an earlier pass skipped.
 
 In an HA setup (multiple replicas), the reconciliation runs on a single replica at a time, chosen
 via leader election (a `Lease` in the pod's namespace), so the replicas do not reconcile in

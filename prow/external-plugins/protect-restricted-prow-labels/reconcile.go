@@ -140,6 +140,11 @@ func (s *Server) search(scope scopeSearch) ([]github.Issue, error) {
 }
 
 // enforceCandidate fetches the pull request's events once and enforces every protected label on it.
+// For every label it applies the "only allowed users may set it" rule, and for a restricted label
+// that still stands it additionally applies the commit-based rule, so a missed `synchronize`
+// webhook (a transient error or a restart) does not leave a restricted label on a pull request that
+// contains a commit by a disallowed contributor. The pull request's commits are fetched lazily and
+// only once, so a pull request carrying only `approved`/`lgtm` costs no extra API call.
 func (s *Server) enforceCandidate(c *candidate) error {
 	log := s.log.WithFields(logrus.Fields{
 		github.OrgLogField:  c.org,
@@ -152,15 +157,52 @@ func (s *Server) enforceCandidate(c *candidate) error {
 		return fmt.Errorf("failed to list issue events for %s/%s#%d: %w", c.org, c.repo, c.number, err)
 	}
 
-	var errs []error
+	restrictedLabels := s.configAgent.Config().Label.RestrictedLabelsFor(c.org, c.repo)
+
+	var (
+		errs          []error
+		commits       []github.RepositoryCommit
+		commitsLoaded bool
+	)
 	for _, label := range sets.List(c.labels) {
-		actor := lastLabelActor(events, label)
-		if actor == "" {
-			// Unknown actor: leave the label alone to avoid false positives.
-			log.WithField("label", label).Debug("Label actor unknown or label already removed, skipping.")
+		labelLog := log.WithField("label", label)
+		present, actor := labelState(events, label)
+		if !present {
+			// Stale search result: the label was already removed, e.g. by the webhook path.
+			labelLog.Debug("Label already removed, skipping.")
 			continue
 		}
-		if _, err := s.enforceLabel(log.WithField("label", label), c.org, c.repo, c.number, label, actor); err != nil {
+
+		// Apply the actor rule only when the actor is known, to avoid false positives.
+		removed := false
+		if actor != "" {
+			if removed, err = s.enforceLabel(labelLog, c.org, c.repo, c.number, label, actor); err != nil {
+				errs = append(errs, err)
+				continue
+			}
+		} else {
+			labelLog.Debug("Label actor unknown, skipping the actor rule.")
+		}
+		if removed {
+			continue
+		}
+
+		// The commit-based rule only applies to restricted labels; `approved` and `lgtm` are left to
+		// the upstream approve and lgtm plugins, which drop them on new commits themselves.
+		restrictedLabel, ok := restrictedLabels[strings.ToLower(label)]
+		if !ok {
+			continue
+		}
+		if !commitsLoaded {
+			if commits, err = s.ghc.ListPullRequestCommits(c.org, c.repo, c.number); err != nil {
+				// Without the commits the commit-based rule cannot run; fail the candidate so the
+				// watermark stays put and the next pass retries it.
+				errs = append(errs, fmt.Errorf("failed to list commits for %s/%s#%d: %w", c.org, c.repo, c.number, err))
+				break
+			}
+			commitsLoaded = true
+		}
+		if err := s.enforceAllowedContributors(labelLog, c.org, c.repo, c.number, label, restrictedLabel, commits); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -267,23 +309,27 @@ func sortedCopy(in []string) []string {
 	return out
 }
 
-// lastLabelActor returns who currently has the label added, or an empty string if that cannot be
-// determined or the label was removed again after being added. The latter covers a stale search
-// result still listing a label that the webhook path has already removed.
-func lastLabelActor(events []github.ListedIssueEvent, label string) string {
-	var actor string
+// labelState reports whether the label is currently present on the pull request and, if so, the
+// login that last added it. Presence starts true — the caller only passes labels the search
+// returned — and is set to false only when the most recent event for the label is an unlabeled
+// event, which catches a stale search result still listing a label the webhook path has removed.
+// The actor is empty when no labeled event is found, e.g. the label predates the available events.
+func labelState(events []github.ListedIssueEvent, label string) (present bool, actor string) {
+	present = true
 	for _, event := range events {
 		if !strings.EqualFold(event.Label.Name, label) {
 			continue
 		}
 		switch event.Event {
 		case github.IssueActionLabeled:
+			present = true
 			actor = event.Actor.Login
 		case github.IssueActionUnlabeled:
+			present = false
 			actor = ""
 		}
 	}
-	return actor
+	return present, actor
 }
 
 // matchedLabels returns the pull request's labels that are in want, matched case-insensitively and
