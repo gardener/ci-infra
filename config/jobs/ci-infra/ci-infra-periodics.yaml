@@ -12,7 +12,7 @@ periodics:
       channel: prow-alerts
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-35bbba9
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-0144889
       command:
       - /job-forker
       args:
@@ -53,7 +53,7 @@ periodics:
       channel: prow-alerts
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-35bbba9
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-0144889
       command:
         - /job-forker
       args:
@@ -95,7 +95,7 @@ periodics:
       channel: prow-alerts
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-35bbba9
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/job-forker:v20261214-0144889
       command:
       - /job-forker
       args:
@@ -380,7 +380,7 @@ periodics:
     testgrid-days-of-results: "60"
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261214-fae7e6f-1.27
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/golang-test:v20261214-53ad6c8-1.27
       command:
       - make
       args:
@@ -403,7 +403,7 @@ periodics:
       channel: prow-alerts
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/branch-cleaner:v20261214-35bbba9
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/branch-cleaner:v20261214-0144889
       command:
       - /branch-cleaner
       args:
@@ -509,7 +509,7 @@ periodics:
     testgrid-create-test-group: "false"
   spec:
     containers:
-    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/renovate-presubmit-generator:v20261214-35bbba9
+    - image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/renovate-presubmit-generator:v20261214-0144889
       command:
       - /renovate-presubmit-generator
       args:
