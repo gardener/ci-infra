@@ -59,7 +59,6 @@ spec:
             # edit the initial message on state changes and post the update as thread reply
             update_message: true
             post_updates_to_thread: true
-            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
             color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
             title: '{{ template "custom_slack_title" . }}'
             text: '{{ template "custom_slack_text" . }}'
@@ -70,7 +69,6 @@ spec:
             # edit the initial message on state changes and post the update as thread reply
             update_message: true
             post_updates_to_thread: true
-            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
             title: '{{ template "custom_slack_title" . }}'
             # notify oliver-goetz for firing critical alerts
             # TODO: use a slack group instead

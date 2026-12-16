@@ -138,12 +138,14 @@ The following commands assume you are using the combined `kubeconfig` generated 
       - job status changes concerning the prow infrastructure itself (e.g., deploy and autobump jobs) are reported to [`#prow-alerts`](https://gardener-cloud.slack.com/archives/C04680KRF8D)
       - this token is also used by hook (`slack` plugin) to post merge warnings to [`#prow-alerts`](https://gardener-cloud.slack.com/archives/C04680KRF8D)
     - `alertmanager-slack`: bot token of a Slack App for posting to the [#gardener-prow-alerts](https://sap-ti.slack.com/archives/C02P7MSTJHJ) channel in the SAP Slack workspace
-      - alertmanager instances in both clusters use the bot token to post monitoring alerts to Slack
-      - create a Slack App with the bot token scopes `chat:write` and `chat:write.customize` (for the custom username), install it to the workspace and invite it to `#gardener-prow-alerts`
-      - for both clusters (prow-trusted and prow-build) create a secret in the `monitoring` namespace with the Bot User OAuth Token (`xoxb-...`) under key `token`
-        ```bash
-        kubectl -n monitoring create secret generic alertmanager-slack --from-literal=token=<bot-token>
-        ```
+      - alertmanager instances in both clusters use a bot token to post monitoring alerts to Slack
+      - a separate Slack App is used for each cluster, its name identifies the origin of the alerts
+      - for both clusters (prow-trusted and prow-build) do the following:
+        - create a Slack App with the bot token scope `chat:write`, install it to the workspace and invite it to `#gardener-prow-alerts`
+        - create a secret in the `monitoring` namespace of the respective cluster with the Bot User OAuth Token (`xoxb-...`) under key `token`
+          ```bash
+          kubectl -n monitoring create secret generic alertmanager-slack --from-literal=token=<bot-token>
+          ```
     - `grafana-admin` (admin user password)
       ```bash
       kubectl config use-context gardener-prow-trusted

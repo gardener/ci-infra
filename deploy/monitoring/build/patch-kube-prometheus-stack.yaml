@@ -6,10 +6,6 @@ metadata:
 spec:
   values:
     alertmanager:
-      templateFiles:
-        cluster-name.tmpl: |-
-          {{ define "cluster_name" }}Build Cluster{{ end }}
-
       env:
         GF_USERS_VIEWERS_CAN_EDIT: "true"
 
