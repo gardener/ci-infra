@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   values:
-    alertmanager:
+    grafana:
       env:
         GF_USERS_VIEWERS_CAN_EDIT: "true"
 
