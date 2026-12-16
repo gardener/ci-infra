@@ -37,7 +37,8 @@ spec:
 
       config:
         global:
-          slack_api_url_file: /etc/alertmanager/secrets/alertmanager-slack/api_url
+          slack_app_token_file: /etc/alertmanager/secrets/alertmanager-slack/token
+          slack_app_url: https://slack.com/api/chat.postMessage
         route:
           group_by: ['alertname', 'job']
           group_wait: 30s
@@ -55,8 +56,9 @@ spec:
           slack_configs:
           - channel: '#gardener-prow-alerts'
             send_resolved: true
-            icon_url: https://avatars3.githubusercontent.com/u/3380462
-            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
+            # edit the initial message on state changes and post the update as thread reply
+            update_message: true
+            post_updates_to_thread: true
             color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
             title: '{{ template "custom_slack_title" . }}'
             text: '{{ template "custom_slack_text" . }}'
@@ -64,8 +66,9 @@ spec:
           slack_configs:
           - channel: '#gardener-prow-alerts'
             send_resolved: true
-            icon_url: https://avatars3.githubusercontent.com/u/3380462
-            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
+            # edit the initial message on state changes and post the update as thread reply
+            update_message: true
+            post_updates_to_thread: true
             title: '{{ template "custom_slack_title" . }}'
             # notify oliver-goetz for firing critical alerts
             # TODO: use a slack group instead
