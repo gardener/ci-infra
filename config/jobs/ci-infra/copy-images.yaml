@@ -18,7 +18,7 @@ postsubmits:
       serviceAccountName: gardener-prow-copy-images
       containers:
       - name: copy-images
-        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/copy-images:v20261216-d9fcb00
+        image: europe-docker.pkg.dev/gardener-project/releases/ci-infra/copy-images:v20261216-411ced4
         command:
         - ./config/images/copy-images.sh
         args:
