@@ -137,12 +137,13 @@ The following commands assume you are using the combined `kubeconfig` generated 
       - generally, failures/errors of `periodic`, `postsubmit` and `batch` jobs are reported to [`#test-failures`](https://gardener-cloud.slack.com/archives/C046PHX7ACR)
       - job status changes concerning the prow infrastructure itself (e.g., deploy and autobump jobs) are reported to [`#prow-alerts`](https://gardener-cloud.slack.com/archives/C04680KRF8D)
       - this token is also used by hook (`slack` plugin) to post merge warnings to [`#prow-alerts`](https://gardener-cloud.slack.com/archives/C04680KRF8D)
-    - `alertmanager-slack`: URLs for incoming webhooks for the [#gardener-prow-alerts](https://sap-ti.slack.com/archives/C02P7MSTJHJ) channel in the SAP Slack workspace
-      - alertmanager instances in both clusters use an incoming webhook to post monitoring alerts to Slack
-      - different webhooks are used for the two instances
-      - for both clusters (prow-trusted and prow-build) do the following:
-        - follow https://api.slack.com/incoming-webhooks and set up a webhook for posting to `#gardener-prow-alerts`
-        - create a secret in the `monitoring` namespace of the respective cluster with the Webhook URL under key `api_url`
+    - `alertmanager-slack`: bot token of a Slack App for posting to the [#gardener-prow-alerts](https://sap-ti.slack.com/archives/C02P7MSTJHJ) channel in the SAP Slack workspace
+      - alertmanager instances in both clusters use the bot token to post monitoring alerts to Slack
+      - create a Slack App with the bot token scopes `chat:write` and `chat:write.customize` (for the custom username), install it to the workspace and invite it to `#gardener-prow-alerts`
+      - for both clusters (prow-trusted and prow-build) create a secret in the `monitoring` namespace with the Bot User OAuth Token (`xoxb-...`) under key `token`
+        ```bash
+        kubectl -n monitoring create secret generic alertmanager-slack --from-literal=token=<bot-token>
+        ```
     - `grafana-admin` (admin user password)
       ```bash
       kubectl config use-context gardener-prow-trusted
