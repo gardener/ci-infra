@@ -246,9 +246,6 @@ presubmits:
   gardener/hyperkube:
   - <<: *renovate-presubmit
     name: pull-hyperkube-check-renovate-config
-  gardener/ingress-default-backend:
-  - <<: *renovate-presubmit
-    name: pull-ingress-default-backend-check-renovate-config
   gardener/ingress-gce:
   - <<: *renovate-presubmit
     name: pull-ingress-gce-check-renovate-config
