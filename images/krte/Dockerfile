@@ -30,8 +30,7 @@ ARG IMAGE_ARG
 # - hinting that we are in a docker container
 ENV KRTE_IMAGE=${IMAGE_ARG} \
     GOPATH=/home/prow/go \
-    PATH=/home/prow/go/bin:/usr/local/go/bin:/google-cloud-sdk/bin:${PATH} \
-    CLOUDSDK_CORE_DISABLE_PROMPTS=1 \
+    PATH=/home/prow/go/bin:/usr/local/go/bin:${PATH} \
     CONTAINER=docker
 
 # copy in image utility scripts
@@ -71,16 +70,6 @@ RUN echo "Installing Packages ..." \
         && rm -rf /var/lib/apt/lists/* \
     && echo "Creating GOPATH ..." \
         && mkdir -p "${GOPATH}/bin" \
-    && echo "Installing gcloud SDK, kubectl ..." \
-        && curl -fsSL https://dl.google.com/dl/cloudsdk/channels/rapid/google-cloud-sdk.tar.gz --output google-cloud-sdk.tar.gz \
-        && tar xzf google-cloud-sdk.tar.gz -C / \
-        && rm google-cloud-sdk.tar.gz \
-        && /google-cloud-sdk/install.sh \
-            --disable-installation-options \
-            --bash-completion=false \
-            --path-update=false \
-            --usage-reporting=false \
-        && gcloud components install kubectl \
     && echo "Installing Docker ..." \
         && curl -fsSL https://download.docker.com/linux/$(. /etc/os-release; echo "$ID")/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg \
         && chmod a+r /etc/apt/keyrings/docker.gpg \

@@ -102,12 +102,6 @@ export GOPATH="${GOPATH:-${HOME}/go}"
 export PATH="${GOPATH}/bin:${PATH}"
 mkdir -p "${GOPATH}/bin"
 
-# Authenticate gcloud, allow failures
-if [[ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]]; then
-  >&2 echo "wrapper.sh] activating service account from GOOGLE_APPLICATION_CREDENTIALS ..."
-  gcloud auth activate-service-account --key-file="${GOOGLE_APPLICATION_CREDENTIALS}" || true
-fi
-
 if git rev-parse --is-inside-work-tree >/dev/null; then
   >&2 echo "wrapper.sh] [SETUP] Setting SOURCE_DATE_EPOCH for build reproducibility ..."
   # Use a reproducible build date based on the most recent git commit timestamp.
