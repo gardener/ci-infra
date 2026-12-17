@@ -219,9 +219,6 @@ tide:
   pr_status_base_urls:
     '*': https://prow.gardener.cloud/pr
   blocker_label: tide/merge-blocker
-  squash_label: tide/merge-method-squash
-  rebase_label: tide/merge-method-rebase
-  merge_label: tide/merge-method-merge
   priority:
   - labels: [ "kind/flake" ]
   - labels: [ "kind/regression" ]
