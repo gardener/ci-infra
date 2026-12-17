@@ -62,3 +62,5 @@ jobs:
       ocm-labels: ""
       extra-tags: ${{ needs.compute-versions.outputs.prow-version }},latest
       push: always
+      generate-sbom: false
+      omit-ocm-fragment: true

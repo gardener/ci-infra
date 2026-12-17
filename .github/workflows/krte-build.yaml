@@ -64,3 +64,5 @@ jobs:
       ocm-labels: ""
       extra-tags: v${{ needs.prepare-metadata.outputs.date }}-${{ needs.prepare-metadata.outputs.short-sha }}-${{ matrix.images.version }},latest-${{ matrix.images.version }}
       push: always
+      generate-sbom: false
+      omit-ocm-fragment: true
