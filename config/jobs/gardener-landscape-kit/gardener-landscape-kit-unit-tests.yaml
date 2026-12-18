@@ -11,6 +11,7 @@ presubmits:
       grace_period: 10m
     labels:
       preset-dind-enabled: "true"
+      preset-kind-volume-mounts: "true"
     annotations:
       description: Runs unit tests for Gardener Landscape Kit developments in pull requests
       fork-per-release: "true"
@@ -45,6 +46,7 @@ periodics:
     grace_period: 10m
   labels:
     preset-dind-enabled: "true"
+    preset-kind-volume-mounts: "true"
   annotations:
     description: Runs unit tests for Gardener Landscape Kit periodically
     testgrid-dashboards: gardener-landscape-kit
