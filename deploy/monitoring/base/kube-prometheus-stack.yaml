@@ -56,6 +56,7 @@ spec:
           slack_configs:
           - channel: '#gardener-prow-alerts'
             send_resolved: true
+            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
             # edit the initial message on state changes and post the update as thread reply
             update_message: true
             post_updates_to_thread: true
@@ -66,6 +67,7 @@ spec:
           slack_configs:
           - channel: '#gardener-prow-alerts'
             send_resolved: true
+            username: Gardener Prow Alertmanager ({{ template "cluster_name" . }})
             # edit the initial message on state changes and post the update as thread reply
             update_message: true
             post_updates_to_thread: true

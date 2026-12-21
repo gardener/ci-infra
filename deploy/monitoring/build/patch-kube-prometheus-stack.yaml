@@ -5,6 +5,11 @@ metadata:
   namespace: flux-system
 spec:
   values:
+    alertmanager:
+      templateFiles:
+        cluster-name.tmpl: |-
+          {{ define "cluster_name" }}Build Cluster{{ end }}
+
     grafana:
       env:
         GF_USERS_VIEWERS_CAN_EDIT: "true"
