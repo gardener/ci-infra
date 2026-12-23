@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/Masterminds/semver v1.5.0
-	github.com/gardener/gardener-landscape-kit v0.9.1
+	github.com/gardener/gardener-landscape-kit v0.9.2
 	github.com/google/go-cmp v0.7.0
 	github.com/onsi/ginkgo/v2 v2.39.0
 	github.com/onsi/gomega v1.47.0
