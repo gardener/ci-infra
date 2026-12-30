@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
       - name: deck
-        image: us-docker.pkg.dev/k8s-infra-prow/images/deck:v20261227-52df65096
+        image: us-docker.pkg.dev/k8s-infra-prow/images/deck:v20261230-39da4b279
         imagePullPolicy: Always
         ports:
         - name: http
